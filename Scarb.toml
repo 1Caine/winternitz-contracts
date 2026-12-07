@@ -1,0 +1,39 @@
+[package]
+name = "winternitz"
+version = "0.1.0"
+edition = "2024_07"
+
+[dependencies]
+starknet = "2.22.0"
+openzeppelin_security = "4.0.1"
+openzeppelin_interfaces = "2.1.0"
+
+[dev-dependencies]
+snforge_std = "0.65.0"
+assert_macros = "2.22.0"
+openzeppelin_token = "4.0.1"
+
+[[target.starknet-contract]]
+sierra = true
+casm = true
+
+[scripts]
+test = "snforge test"
+
+[tool.scarb]
+allow-prebuilt-plugins = ["snforge_std"]
+
+# Fork tests (tests/test_fork.cairo) read Starknet Sepolia through this public
+# endpoint. Run them with `snforge test test_fork`.
+[[tool.snforge.fork]]
+name = "SEPOLIA"
+url = "https://starknet-sepolia-rpc.publicnode.com"
+block_id.tag = "latest"
+
+# Mainnet fork tests (tests/test_fork_mainnet.cairo) read Starknet mainnet
+# through this public endpoint. Nothing is sent to the network. Run them with
+# `snforge test test_fork_mainnet`.
+[[tool.snforge.fork]]
+name = "MAINNET"
+url = "https://starknet-rpc.publicnode.com"
+block_id.tag = "latest"

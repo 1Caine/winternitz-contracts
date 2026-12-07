@@ -1,0 +1,1681 @@
+{
+  "generated": "2026-12-07",
+  "toolchain": {
+    "scarb": "scarb 2.22.0 (5452a2aff 2026-11-25)",
+    "snforge": "snforge 0.65.0"
+  },
+  "constants": {
+    "gas_per_data_felt_l2": 5120,
+    "allocation_l2_gas_per_new_storage_slot": 402000,
+    "step_gas": 100,
+    "builtin_gas": {
+      "poseidon": 491,
+      "range_check": 70,
+      "pedersen": 4050,
+      "ec_op": 4085
+    },
+    "validate_max_sierra_gas": 100000000,
+    "validate_max_steps": 1000000,
+    "worst_case_chain_steps": 960
+  },
+  "empty_call": {
+    "sierra_gas": 105590,
+    "l2_gas": 105590,
+    "l2_gas_events_and_allocations": 0,
+    "l1_data_gas": 0,
+    "steps": 1038,
+    "memory_holes": 0,
+    "poseidon": 0,
+    "range_check": 27,
+    "builtins": {
+      "range_check": 27
+    },
+    "syscalls": {
+      "CallContract": 1
+    },
+    "events": {}
+  },
+  "ecdsa_baseline": {
+    "account_validate_ec_only": {
+      "sierra_gas": 144865,
+      "l2_gas": 144865,
+      "l2_gas_events_and_allocations": 0,
+      "l1_data_gas": 0,
+      "steps": 1299,
+      "memory_holes": 17,
+      "poseidon": 0,
+      "range_check": 31,
+      "builtins": {
+        "ec_op": 3,
+        "range_check": 31
+      },
+      "syscalls": {
+        "GetExecutionInfo": 1,
+        "StorageRead": 3
+      },
+      "events": {},
+      "raw_sierra_gas": 250455,
+      "raw_steps": 2337,
+      "signature_felts": 2,
+      "signature_payload_l2_gas": 10240,
+      "l2_gas_with_signature_payload": 155105
+    },
+    "bare_check": {
+      "sierra_gas": 23615,
+      "l2_gas": 23615,
+      "l2_gas_events_and_allocations": 0,
+      "l1_data_gas": 0,
+      "steps": 114,
+      "memory_holes": 0,
+      "poseidon": 0,
+      "range_check": -2,
+      "builtins": {
+        "ec_op": 3,
+        "range_check": -2
+      },
+      "syscalls": {},
+      "events": {}
+    }
+  },
+  "verify_cost_model": {
+    "formula": "sierra_gas = base + per_tree_level * h + per_chain_step * chain_steps",
+    "sierra_gas": {
+      "base": 441847.1,
+      "per_tree_level": 7142.5,
+      "per_chain_step": 982.6
+    },
+    "steps": {
+      "base": 3697.5,
+      "per_tree_level": 53.8,
+      "per_chain_step": 5.16
+    }
+  },
+  "heights": {
+    "4": {
+      "h": 4,
+      "leaves": 16,
+      "pq_signature_felts": 70,
+      "pq_signature_calldata_bytes": 2240,
+      "dual_signature_felts": 72,
+      "dual_signature_calldata_bytes": 2304,
+      "pq_only_signature_felts": 70,
+      "verify": {
+        "sierra_gas": 971569,
+        "l2_gas": 971569,
+        "l2_gas_events_and_allocations": 0,
+        "l1_data_gas": 0,
+        "steps": 6543,
+        "memory_holes": 770,
+        "poseidon": 559,
+        "range_check": 450,
+        "builtins": {
+          "poseidon": 559,
+          "range_check": 450
+        },
+        "syscalls": {},
+        "events": {},
+        "chain_steps": 510,
+        "worst_case_sierra_gas_estimate": 1413740
+      },
+      "vault_withdraw": {
+        "sierra_gas": 2619475,
+        "l2_gas": 3134115,
+        "l2_gas_events_and_allocations": 514640,
+        "l1_data_gas": 96,
+        "steps": 22092,
+        "memory_holes": 970,
+        "poseidon": 535,
+        "range_check": 776,
+        "builtins": {
+          "pedersen": 17,
+          "poseidon": 535,
+          "range_check": 776
+        },
+        "syscalls": {
+          "CallContract": 4,
+          "EmitEvent": 2,
+          "GetExecutionInfo": 2,
+          "StorageRead": 15,
+          "StorageWrite": 9
+        },
+        "events": {
+          "count": 2,
+          "data_size": 8,
+          "keys": 7
+        },
+        "chain_steps": 480,
+        "signature_felts": 70,
+        "signature_payload_l2_gas": 358400,
+        "l2_gas_with_signature_payload": 3492515,
+        "worst_case_sierra_gas_estimate": 3091124
+      },
+      "account_validate_dual": {
+        "sierra_gas": 1187392,
+        "l2_gas": 1207872,
+        "l2_gas_events_and_allocations": 20480,
+        "l1_data_gas": 0,
+        "steps": 8795,
+        "memory_holes": 963,
+        "poseidon": 487,
+        "range_check": 516,
+        "builtins": {
+          "ec_op": 3,
+          "poseidon": 487,
+          "range_check": 516
+        },
+        "syscalls": {
+          "EmitEvent": 1,
+          "GetExecutionInfo": 1,
+          "StorageRead": 4,
+          "StorageWrite": 1
+        },
+        "events": {
+          "count": 1,
+          "data_size": 2,
+          "keys": 1
+        },
+        "raw_sierra_gas": 1292982,
+        "raw_steps": 9833,
+        "chain_steps": 435,
+        "signature_felts": 72,
+        "signature_payload_l2_gas": 368640,
+        "l2_gas_with_signature_payload": 1576512,
+        "share_of_validate_gas_limit": 0.01187392,
+        "share_of_validate_step_limit": 0.008795,
+        "worst_case_sierra_gas_estimate": 1703258
+      }
+    },
+    "8": {
+      "h": 8,
+      "leaves": 256,
+      "pq_signature_felts": 74,
+      "pq_signature_calldata_bytes": 2368,
+      "dual_signature_felts": 76,
+      "dual_signature_calldata_bytes": 2432,
+      "pq_only_signature_felts": 74,
+      "verify": {
+        "sierra_gas": 911671,
+        "l2_gas": 911671,
+        "l2_gas_events_and_allocations": 0,
+        "l1_data_gas": 0,
+        "steps": 6293,
+        "memory_holes": 963,
+        "poseidon": 481,
+        "range_check": 471,
+        "builtins": {
+          "poseidon": 481,
+          "range_check": 471
+        },
+        "syscalls": {},
+        "events": {},
+        "chain_steps": 420,
+        "worst_case_sierra_gas_estimate": 1442276
+      },
+      "vault_withdraw": {
+        "sierra_gas": 2677637,
+        "l2_gas": 3192277,
+        "l2_gas_events_and_allocations": 514640,
+        "l1_data_gas": 96,
+        "steps": 22587,
+        "memory_holes": 949,
+        "poseidon": 547,
+        "range_check": 820,
+        "builtins": {
+          "pedersen": 17,
+          "poseidon": 547,
+          "range_check": 820
+        },
+        "syscalls": {
+          "CallContract": 4,
+          "EmitEvent": 2,
+          "GetExecutionInfo": 2,
+          "StorageRead": 15,
+          "StorageWrite": 9
+        },
+        "events": {
+          "count": 2,
+          "data_size": 8,
+          "keys": 7
+        },
+        "chain_steps": 480,
+        "signature_felts": 74,
+        "signature_payload_l2_gas": 378880,
+        "l2_gas_with_signature_payload": 3571157,
+        "worst_case_sierra_gas_estimate": 3149286
+      },
+      "account_validate_dual": {
+        "sierra_gas": 1274559,
+        "l2_gas": 1295039,
+        "l2_gas_events_and_allocations": 20480,
+        "l1_data_gas": 0,
+        "steps": 9372,
+        "memory_holes": 866,
+        "poseidon": 544,
+        "range_check": 551,
+        "builtins": {
+          "ec_op": 3,
+          "poseidon": 544,
+          "range_check": 551
+        },
+        "syscalls": {
+          "EmitEvent": 1,
+          "GetExecutionInfo": 1,
+          "StorageRead": 4,
+          "StorageWrite": 1
+        },
+        "events": {
+          "count": 1,
+          "data_size": 2,
+          "keys": 1
+        },
+        "raw_sierra_gas": 1380149,
+        "raw_steps": 10410,
+        "chain_steps": 480,
+        "signature_felts": 76,
+        "signature_payload_l2_gas": 389120,
+        "l2_gas_with_signature_payload": 1684159,
+        "share_of_validate_gas_limit": 0.01274559,
+        "share_of_validate_step_limit": 0.009372,
+        "worst_case_sierra_gas_estimate": 1746208
+      }
+    },
+    "12": {
+      "h": 12,
+      "leaves": 4096,
+      "pq_signature_felts": 78,
+      "pq_signature_calldata_bytes": 2496,
+      "dual_signature_felts": 80,
+      "dual_signature_calldata_bytes": 2560,
+      "pq_only_signature_felts": 78,
+      "verify": {
+        "sierra_gas": 1043368,
+        "l2_gas": 1043368,
+        "l2_gas_events_and_allocations": 0,
+        "l1_data_gas": 0,
+        "steps": 7048,
+        "memory_holes": 747,
+        "poseidon": 598,
+        "range_check": 484,
+        "builtins": {
+          "poseidon": 598,
+          "range_check": 484
+        },
+        "syscalls": {},
+        "events": {},
+        "chain_steps": 525,
+        "worst_case_sierra_gas_estimate": 1470800
+      },
+      "vault_withdraw": {
+        "sierra_gas": 2804364,
+        "l2_gas": 3319004,
+        "l2_gas_events_and_allocations": 514640,
+        "l1_data_gas": 96,
+        "steps": 23408,
+        "memory_holes": 825,
+        "poseidon": 634,
+        "range_check": 865,
+        "builtins": {
+          "pedersen": 17,
+          "poseidon": 634,
+          "range_check": 865
+        },
+        "syscalls": {
+          "CallContract": 4,
+          "EmitEvent": 2,
+          "GetExecutionInfo": 2,
+          "StorageRead": 15,
+          "StorageWrite": 9
+        },
+        "events": {
+          "count": 2,
+          "data_size": 8,
+          "keys": 7
+        },
+        "chain_steps": 555,
+        "signature_felts": 78,
+        "signature_payload_l2_gas": 399360,
+        "l2_gas_with_signature_payload": 3718364,
+        "worst_case_sierra_gas_estimate": 3202318
+      },
+      "account_validate_dual": {
+        "sierra_gas": 1318011,
+        "l2_gas": 1338491,
+        "l2_gas_events_and_allocations": 20480,
+        "l1_data_gas": 0,
+        "steps": 9727,
+        "memory_holes": 873,
+        "poseidon": 556,
+        "range_check": 578,
+        "builtins": {
+          "ec_op": 3,
+          "poseidon": 556,
+          "range_check": 578
+        },
+        "syscalls": {
+          "EmitEvent": 1,
+          "GetExecutionInfo": 1,
+          "StorageRead": 4,
+          "StorageWrite": 1
+        },
+        "events": {
+          "count": 1,
+          "data_size": 2,
+          "keys": 1
+        },
+        "raw_sierra_gas": 1423601,
+        "raw_steps": 10765,
+        "chain_steps": 480,
+        "signature_felts": 80,
+        "signature_payload_l2_gas": 409600,
+        "l2_gas_with_signature_payload": 1748091,
+        "share_of_validate_gas_limit": 0.01318011,
+        "share_of_validate_step_limit": 0.009727,
+        "worst_case_sierra_gas_estimate": 1789660
+      }
+    },
+    "16": {
+      "h": 16,
+      "leaves": 65536,
+      "pq_signature_felts": 82,
+      "pq_signature_calldata_bytes": 2624,
+      "dual_signature_felts": 84,
+      "dual_signature_calldata_bytes": 2688,
+      "pq_only_signature_felts": 82,
+      "verify": {
+        "sierra_gas": 1057295,
+        "l2_gas": 1057295,
+        "l2_gas_events_and_allocations": 0,
+        "l1_data_gas": 0,
+        "steps": 7189,
+        "memory_holes": 786,
+        "poseidon": 595,
+        "range_check": 497,
+        "builtins": {
+          "poseidon": 595,
+          "range_check": 497
+        },
+        "syscalls": {},
+        "events": {},
+        "chain_steps": 510,
+        "worst_case_sierra_gas_estimate": 1499466
+      },
+      "vault_withdraw": {
+        "sierra_gas": 2876201,
+        "l2_gas": 3390841,
+        "l2_gas_events_and_allocations": 514640,
+        "l1_data_gas": 96,
+        "steps": 23967,
+        "memory_holes": 792,
+        "poseidon": 661,
+        "range_check": 908,
+        "builtins": {
+          "pedersen": 17,
+          "poseidon": 661,
+          "range_check": 908
+        },
+        "syscalls": {
+          "CallContract": 4,
+          "EmitEvent": 2,
+          "GetExecutionInfo": 2,
+          "StorageRead": 15,
+          "StorageWrite": 9
+        },
+        "events": {
+          "count": 2,
+          "data_size": 8,
+          "keys": 7
+        },
+        "chain_steps": 570,
+        "signature_felts": 82,
+        "signature_payload_l2_gas": 419840,
+        "l2_gas_with_signature_payload": 3810681,
+        "worst_case_sierra_gas_estimate": 3259416
+      },
+      "account_validate_dual": {
+        "sierra_gas": 1402568,
+        "l2_gas": 1423048,
+        "l2_gas_events_and_allocations": 20480,
+        "l1_data_gas": 0,
+        "steps": 10275,
+        "memory_holes": 801,
+        "poseidon": 613,
+        "range_check": 615,
+        "builtins": {
+          "ec_op": 3,
+          "poseidon": 613,
+          "range_check": 615
+        },
+        "syscalls": {
+          "EmitEvent": 1,
+          "GetExecutionInfo": 1,
+          "StorageRead": 4,
+          "StorageWrite": 1
+        },
+        "events": {
+          "count": 1,
+          "data_size": 2,
+          "keys": 1
+        },
+        "raw_sierra_gas": 1508158,
+        "raw_steps": 11313,
+        "chain_steps": 525,
+        "signature_felts": 84,
+        "signature_payload_l2_gas": 430080,
+        "l2_gas_with_signature_payload": 1853128,
+        "share_of_validate_gas_limit": 0.01402568,
+        "share_of_validate_step_limit": 0.010275,
+        "worst_case_sierra_gas_estimate": 1830000
+      }
+    }
+  },
+  "raw": {
+    "sierra_gas_run": {
+      "bench_validate_dual_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3561473,
+        "sierra_gas": 1515633,
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "CallContract": 1,
+          "Deploy": 1,
+          "EmitEvent": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_empty_call_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 173080,
+        "sierra_gas": 173080,
+        "syscalls": {
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4855415,
+        "sierra_gas": 2789095,
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "Deploy": 1,
+          "GetExecutionInfo": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_verify_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1444798,
+        "sierra_gas": 1444798,
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3580993,
+        "sierra_gas": 1535153,
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "EmitEvent": 1,
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_verify_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1465005,
+        "sierra_gas": 1465005,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_ecdsa": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 301685,
+        "sierra_gas": 301685,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_ecdsa": {
+        "l1_gas": 0,
+        "l1_data_gas": 192,
+        "l2_gas": 1604455,
+        "sierra_gas": 1166615,
+        "syscalls": {
+          "StorageWrite": 4,
+          "StorageRead": 3,
+          "CallContract": 1,
+          "GetExecutionInfo": 1,
+          "Deploy": 1,
+          "EmitEvent": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_withdraw_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12264455,
+        "sierra_gas": 4726375,
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_empty_call": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 278670,
+        "sierra_gas": 278670,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4962102,
+        "sierra_gas": 2895782,
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "Deploy": 1,
+          "GetExecutionInfo": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_validate_dual_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3541953,
+        "sierra_gas": 1496113,
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "EmitEvent": 1,
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_validate_dual_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3600513,
+        "sierra_gas": 1554673,
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "Deploy": 1,
+          "EmitEvent": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_withdraw_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12264455,
+        "sierra_gas": 4726375,
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_verify_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 407710,
+        "sierra_gas": 407710,
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_withdraw_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12264455,
+        "sierra_gas": 4726375,
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_verify_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 388870,
+        "sierra_gas": 388870,
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_verify_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 395150,
+        "sierra_gas": 395150,
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_verify_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 401430,
+        "sierra_gas": 401430,
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_verify_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1306821,
+        "sierra_gas": 1306821,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 5025074,
+        "sierra_gas": 2958754,
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "CallContract": 2,
+          "EmitEvent": 2,
+          "Deploy": 1,
+          "GetExecutionInfo": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_ecdsa_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 278070,
+        "sierra_gas": 278070,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 5129151,
+        "sierra_gas": 3062831,
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "GetExecutionInfo": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_withdraw_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12264455,
+        "sierra_gas": 4726375,
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_withdraw_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 15583459,
+        "sierra_gas": 7530739,
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_withdraw_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 15655296,
+        "sierra_gas": 7602576,
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_withdraw_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 15398570,
+        "sierra_gas": 7345850,
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_validate_ecdsa_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 192,
+        "l2_gas": 1354000,
+        "sierra_gas": 916160,
+        "syscalls": {
+          "StorageWrite": 4,
+          "Deploy": 1,
+          "EmitEvent": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_verify_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1360439,
+        "sierra_gas": 1360439,
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_withdraw_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 15456732,
+        "sierra_gas": 7404012,
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      }
+    },
+    "cairo_steps_run": {
+      "bench_verify_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 400000,
+        "steps": 3634,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 136,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_ecdsa": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 320000,
+        "steps": 2569,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 56,
+          "pedersen": 7,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4786320,
+        "steps": 25912,
+        "memory_holes": 1003,
+        "builtins": {
+          "range_check": 938,
+          "poseidon": 616,
+          "pedersen": 13,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "GetExecutionInfo": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_ecdsa_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 280000,
+        "steps": 2455,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 58,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3525840,
+        "steps": 14415,
+        "memory_holes": 202,
+        "builtins": {
+          "range_check": 280,
+          "pedersen": 13,
+          "poseidon": 3
+        },
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "Deploy": 1,
+          "EmitEvent": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_verify_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1920000,
+        "steps": 10682,
+        "memory_holes": 755,
+        "builtins": {
+          "range_check": 620,
+          "poseidon": 598,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_empty_call_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 160000,
+        "steps": 1423,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 31,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4706320,
+        "steps": 25180,
+        "memory_holes": 1075,
+        "builtins": {
+          "range_check": 885,
+          "poseidon": 559,
+          "pedersen": 13,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "CallContract": 2,
+          "EmitEvent": 2,
+          "GetExecutionInfo": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_validate_dual_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4666320,
+        "steps": 24641,
+        "memory_holes": 1068,
+        "builtins": {
+          "range_check": 842,
+          "poseidon": 547,
+          "pedersen": 13,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "Deploy": 1,
+          "GetExecutionInfo": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_verify_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1800000,
+        "steps": 10057,
+        "memory_holes": 778,
+        "builtins": {
+          "range_check": 578,
+          "poseidon": 559,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3565840,
+        "steps": 14599,
+        "memory_holes": 202,
+        "builtins": {
+          "range_check": 296,
+          "pedersen": 13,
+          "poseidon": 3
+        },
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "EmitEvent": 1,
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_empty_call": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 280000,
+        "steps": 2461,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 58,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_ecdsa": {
+        "l1_gas": 0,
+        "l1_data_gas": 192,
+        "l2_gas": 1557840,
+        "steps": 10806,
+        "memory_holes": 186,
+        "builtins": {
+          "range_check": 107,
+          "pedersen": 12,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "StorageWrite": 4,
+          "StorageRead": 3,
+          "CallContract": 1,
+          "EmitEvent": 1,
+          "GetExecutionInfo": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_verify_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 360000,
+        "steps": 3514,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 128,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3485840,
+        "steps": 14047,
+        "memory_holes": 202,
+        "builtins": {
+          "range_check": 248,
+          "pedersen": 13,
+          "poseidon": 3
+        },
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "CallContract": 1,
+          "Deploy": 1,
+          "EmitEvent": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_verify_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1560000,
+        "steps": 9867,
+        "memory_holes": 971,
+        "builtins": {
+          "range_check": 603,
+          "poseidon": 481,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_verify_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 360000,
+        "steps": 3574,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 132,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_withdraw_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12018080,
+        "steps": 43993,
+        "memory_holes": 461,
+        "builtins": {
+          "range_check": 531,
+          "pedersen": 57,
+          "poseidon": 5
+        },
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_verify_h16_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 400000,
+        "steps": 3694,
+        "memory_holes": 8,
+        "builtins": {
+          "range_check": 140,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_withdraw_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12018080,
+        "steps": 43993,
+        "memory_holes": 461,
+        "builtins": {
+          "range_check": 531,
+          "pedersen": 57,
+          "poseidon": 5
+        },
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_withdraw_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 15012720,
+        "steps": 67960,
+        "memory_holes": 1253,
+        "builtins": {
+          "range_check": 1439,
+          "poseidon": 666,
+          "pedersen": 74
+        },
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_withdraw_h12": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 14932720,
+        "steps": 67401,
+        "memory_holes": 1286,
+        "builtins": {
+          "range_check": 1396,
+          "poseidon": 639,
+          "pedersen": 74
+        },
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_withdraw_h8": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 14852720,
+        "steps": 66580,
+        "memory_holes": 1410,
+        "builtins": {
+          "range_check": 1351,
+          "poseidon": 552,
+          "pedersen": 74
+        },
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_validate_ecdsa_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 192,
+        "l2_gas": 1317840,
+        "steps": 8469,
+        "memory_holes": 169,
+        "builtins": {
+          "range_check": 49,
+          "pedersen": 12
+        },
+        "syscalls": {
+          "StorageWrite": 4,
+          "Deploy": 1,
+          "EmitEvent": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_withdraw_h4_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12018080,
+        "steps": 43993,
+        "memory_holes": 461,
+        "builtins": {
+          "range_check": 531,
+          "pedersen": 57,
+          "poseidon": 5
+        },
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      },
+      "bench_withdraw_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 2016,
+        "l2_gas": 14812720,
+        "steps": 66085,
+        "memory_holes": 1431,
+        "builtins": {
+          "range_check": 1307,
+          "poseidon": 540,
+          "pedersen": 74
+        },
+        "syscalls": {
+          "StorageRead": 43,
+          "StorageWrite": 39,
+          "CallContract": 12,
+          "EmitEvent": 9,
+          "GetExecutionInfo": 7,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 9,
+          "keys": 26,
+          "data_size": 29
+        }
+      },
+      "bench_verify_h16": {
+        "l1_gas": 0,
+        "l1_data_gas": 96,
+        "l2_gas": 1920000,
+        "steps": 10883,
+        "memory_holes": 794,
+        "builtins": {
+          "range_check": 637,
+          "poseidon": 595,
+          "pedersen": 7
+        },
+        "syscalls": {
+          "Deploy": 1,
+          "CallContract": 1
+        },
+        "events": {
+          "count": 0,
+          "keys": 0,
+          "data_size": 0
+        }
+      },
+      "bench_validate_dual_h8_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 3525840,
+        "steps": 14231,
+        "memory_holes": 202,
+        "builtins": {
+          "range_check": 264,
+          "pedersen": 13,
+          "poseidon": 3
+        },
+        "syscalls": {
+          "StorageWrite": 5,
+          "StorageRead": 3,
+          "EmitEvent": 1,
+          "CallContract": 1,
+          "Deploy": 1
+        },
+        "events": {
+          "count": 1,
+          "keys": 1,
+          "data_size": 5
+        }
+      },
+      "bench_validate_dual_h4": {
+        "l1_gas": 0,
+        "l1_data_gas": 576,
+        "l2_gas": 4586320,
+        "steps": 23880,
+        "memory_holes": 1165,
+        "builtins": {
+          "range_check": 791,
+          "poseidon": 490,
+          "pedersen": 13,
+          "ec_op": 3
+        },
+        "syscalls": {
+          "StorageRead": 7,
+          "StorageWrite": 6,
+          "EmitEvent": 2,
+          "CallContract": 2,
+          "Deploy": 1,
+          "GetExecutionInfo": 1
+        },
+        "events": {
+          "count": 2,
+          "keys": 2,
+          "data_size": 7
+        }
+      },
+      "bench_withdraw_h12_base": {
+        "l1_gas": 0,
+        "l1_data_gas": 1920,
+        "l2_gas": 12018080,
+        "steps": 43993,
+        "memory_holes": 461,
+        "builtins": {
+          "range_check": 531,
+          "pedersen": 57,
+          "poseidon": 5
+        },
+        "syscalls": {
+          "StorageWrite": 30,
+          "StorageRead": 28,
+          "CallContract": 8,
+          "EmitEvent": 7,
+          "GetExecutionInfo": 5,
+          "Deploy": 2
+        },
+        "events": {
+          "count": 7,
+          "keys": 19,
+          "data_size": 21
+        }
+      }
+    }
+  }
+}
