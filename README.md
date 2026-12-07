@@ -224,3 +224,7 @@ counter `next_leaf` per vault and per account:
   its tests in `tests/test_review.cairo`.
 - `scarb lint` runs and reports five style warnings in `wots.cairo` and
   `account.cairo`, left as they are.
+
+## License
+
+MIT, see `LICENSE`.
