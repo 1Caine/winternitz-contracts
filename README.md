@@ -24,6 +24,22 @@ change and once a day, including the comparison with the live site.
 | signer module `wots_bg.wasm`, SHA-256 | `b68d419a9c66bd15973d48834d9e023470502a1546c1c415c99f3372d82eaa67` |
 | `emergency-exit.html`, SHA-256 | see `emergency-exit/SHA256SUMS` |
 
+## Proven on mainnet
+
+On 10 December 2026 both exit routes were used with real funds on Starknet mainnet,
+without the hosted site. The vault is the first mainnet vault,
+`0x7d97f069e3bed06bb3289c50a1297762e1858f57fd9e90710828701ca0c451e`.
+
+| what | transaction |
+|---|---|
+| `emergency-exit.html` from release v1.0.0, withdrawal of 0.01 STRK | `0x0734e6d3b7d851b904cc5c6dfff8c28ff3d46d7b0cdad69111d33456a692fc82` |
+| `app/` built from a fresh clone, rotation to a new key tree | `0x0379856b58f63258805be2b325c9e1b305e033e784bf3b71ca26219bc45d18fc` |
+| `app/` built from a fresh clone, withdrawal of 0.01 STRK | `0x010edbbadf3332bcf86047f6fa05f219ecefbd0191453e78f30d7df08791ffe2` |
+
+The app ran in a browser that had never seen the vault, so it rotated the keys before
+it would withdraw. That is its rule for any browser with no record of the keys already
+used.
+
 The rest of this page documents the contracts. The other folders have their own README.
 
 ## Contract layout
@@ -107,15 +123,16 @@ With `asdf` or `mise`, `asdf install` in this folder installs the pinned tools.
 | contract | class hash | compiled class hash | where |
 |---|---|---|---|
 | `QuantumVault` | `0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7` | `0x032c5a09ad8e7a5b932d7ba3d78fd20a65d4ecd4a2b57fc8c13803ee00cf91ea` | declared on mainnet and Sepolia, deployed on both |
-| `WinternitzAccount` | `0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448` | `0x008cb392b1e807d6b1a4e275cbfee46691e787219407cc91364577fe392054c5` | declared on Sepolia only |
+| `WinternitzAccount` | `0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448` | `0x008cb392b1e807d6b1a4e275cbfee46691e787219407cc91364577fe392054c5` | declared on Sepolia only, mainnet when the Winternitz Account launches |
 
 The mainnet vault is at
 `0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666`. Its
 address, class hash, deployment transaction, owner and token list are in
 `deployments/mainnet.json`, and the Sepolia test deployment is in
 `deployments/sepolia.json`. The account contract is not declared on mainnet, so
-there is no mainnet account class to compare yet. On Sepolia the same script
-shows that its class is declared.
+there is no mainnet account class to compare yet. It will be declared when the
+Winternitz Account launches, from this same pinned build. On Sepolia the same
+script shows that its class is declared.
 
 The last lines of a passing run, with the hashes shortened here:
 
