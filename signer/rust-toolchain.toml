@@ -1,0 +1,5 @@
+# The exact compiler the published build was made with. rustup installs it on the first cargo call.
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

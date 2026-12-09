@@ -1,13 +1,32 @@
-# Winternitz contracts
+# Winternitz
 
-Cairo contracts for Winternitz ($WOTS): hash-based signatures (WOTS+ over Poseidon
-with an XMSS-style Merkle tree) on Starknet. This repository holds the two
-contracts, their tests, the written attacker review and the gas benchmark. The
-test vectors in `tests/vectors/` come from the Rust signer that the web app runs
-in the browser, so the code that signs and the code that verifies are checked
-against the same data.
+Open source for Winternitz ($WOTS): hash-based signatures (WOTS+ over Poseidon with an XMSS-style
+Merkle tree) on Starknet. Everything a vault owner depends on is in this repository, and every part
+can be rebuilt and compared with what is deployed and what the site serves.
 
-## Layout
+| folder | what | check it yourself |
+|---|---|---|
+| `src/`, `tests/`, `audit/` | the Cairo contracts `QuantumVault` and `WinternitzAccount`, their tests, the attacker review and the gas benchmark | `python3 scripts/class_hashes.py` rebuilds them and compares the class hash with the vault deployed on mainnet |
+| `signer/` | the Rust code that makes keys and signatures in the browser, compiled to WebAssembly | `./signer/build.sh --check` rebuilds the module and compares it with the published hash, which is also the hash of the file the site serves |
+| `app/` | a self-hosted vault app: create, deposit, withdraw, restore and rotate, with no backend | `cd app && npm ci && npm run dev`, against any Starknet node |
+| `emergency-exit/` | one offline HTML file that turns the 24 words into a signed withdrawal any Starknet account can send | `node emergency-exit/build.mjs --check` rebuilds the file and compares it with the committed one |
+| `docs/SPEC.md` | the specification of the signature scheme, the seed derivation and the signed messages | |
+
+The workflow in `.github/workflows/verify.yml` runs all of these checks on a clean machine on every
+change and once a day, including the comparison with the live site.
+
+## Published hashes
+
+| what | value |
+|---|---|
+| `QuantumVault` class hash, the mainnet vault | `0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7` |
+| mainnet vault address | `0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666` |
+| signer module `wots_bg.wasm`, SHA-256 | `b68d419a9c66bd15973d48834d9e023470502a1546c1c415c99f3372d82eaa67` |
+| `emergency-exit.html`, SHA-256 | see `emergency-exit/SHA256SUMS` |
+
+The rest of this page documents the contracts. The other folders have their own README.
+
+## Contract layout
 
 | path | what |
 |---|---|
@@ -53,6 +72,82 @@ either network.
 
 Compiled classes are written to `target/dev/winternitz_QuantumVault.*.json` and
 `target/dev/winternitz_WinternitzAccount.*.json`.
+
+## Reproduce the deployed class hashes
+
+The class hash of a Starknet contract is computed from its compiled code, so
+anyone can rebuild this repository and check that the result is the code that
+runs on chain. The toolchain is pinned in `.tool-versions` (Scarb 2.22.0, which
+ships Cairo 2.22.0 and Sierra 1.10.0, and Starknet Foundry 0.65.0), and the
+dependencies are pinned with checksums in `Scarb.lock`.
+
+    git clone https://github.com/1Caine/winternitz-contracts
+    cd winternitz-contracts
+    python3 scripts/class_hashes.py
+
+The script needs `scarb`, `sncast` and `python3`, nothing else. It builds into a
+new temporary folder with the default `dev` profile, the same `scarb build` that
+produced the deployed class, and it stops with a non-zero exit code when any
+check fails. It then:
+
+- prints the class hash and the compiled class hash of both contracts and
+  compares them with the values in the table below,
+- checks that `Scarb.lock` was used as committed,
+- asks a mainnet node which class the deployed vault runs
+  (`starknet_getClassHashAt`) and compares it with the build,
+- fetches the CASM the node holds for that class (`starknet_getCompiledCasm`)
+  and compares it felt by felt with the CASM of the build,
+- reports on which networks each class is declared.
+
+It only reads from the nodes and sends nothing. `--offline` skips the network
+part, `--fresh-cache` downloads the dependencies again into an empty cache, and
+`--rpc URL` and `--sepolia-rpc URL` use other nodes than the public defaults.
+With `asdf` or `mise`, `asdf install` in this folder installs the pinned tools.
+
+| contract | class hash | compiled class hash | where |
+|---|---|---|---|
+| `QuantumVault` | `0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7` | `0x032c5a09ad8e7a5b932d7ba3d78fd20a65d4ecd4a2b57fc8c13803ee00cf91ea` | declared on mainnet and Sepolia, deployed on both |
+| `WinternitzAccount` | `0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448` | `0x008cb392b1e807d6b1a4e275cbfee46691e787219407cc91364577fe392054c5` | declared on Sepolia only |
+
+The mainnet vault is at
+`0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666`. Its
+address, class hash, deployment transaction, owner and token list are in
+`deployments/mainnet.json`, and the Sepolia test deployment is in
+`deployments/sepolia.json`. The account contract is not declared on mainnet, so
+there is no mainnet account class to compare yet. On Sepolia the same script
+shows that its class is declared.
+
+The last lines of a passing run, with the hashes shortened here:
+
+    ok    the vault at 0x04c45b7f...9666 runs class 0x044b90d9...c7d7
+    ok    the CASM the node holds for that class is the CASM of this build (20396 felts)
+    QuantumVault class is declared on mainnet
+    WinternitzAccount class is not declared on mainnet
+
+    All checks passed.
+
+### Verified source on Voyager
+
+The same source is verified on Voyager, which rebuilt it and got the same class
+hashes:
+
+- `QuantumVault` on mainnet:
+  https://voyager.online/class/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
+- the mainnet vault contract:
+  https://voyager.online/contract/0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666
+- `QuantumVault` on Sepolia:
+  https://sepolia.voyager.online/class/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
+- `WinternitzAccount` on Sepolia:
+  https://sepolia.voyager.online/class/0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448
+
+Voyager also answers without a browser:
+
+    curl https://api.voyager.online/beta/class-verify/check/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
+    curl https://sepolia-api.voyager.online/beta/class-verify/check/0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448
+
+Both return `"verified": true` with the contract name, the compiler version
+2.22.0 and the license. The verification was submitted with
+`sncast verify --verifier voyager --class-hash <hash> --contract-name <name> --network <mainnet or sepolia>`.
 
 ## QuantumVault
 

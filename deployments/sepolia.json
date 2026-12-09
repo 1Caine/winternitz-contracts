@@ -1,0 +1,27 @@
+{
+  "network": "sepolia",
+  "chain_id": "0x534e5f5345504f4c4941",
+  "quantum_vault_class_hash": "0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7",
+  "winternitz_account_class_hash": "0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448",
+  "quantum_vault_address": "0x04405835fab86a2c6ae91461330bc882cb4e66688b1b12caba1e7fa2624ce6fd",
+  "deploy_transaction_hash": "0x02f6de78da45b8ecc74eb336b1116db195fb3287d045e5b8c2bb23848b8ec66e",
+  "owner": "0x028c7f13d6449630ca69296b8667021bb363b06ba3f4d791c5f706c47d8cf907",
+  "tokens": {
+    "STRK": {
+      "address": "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
+      "vault_cap": "100000000000000000000",
+      "global_cap": "10000000000000000000000"
+    },
+    "ETH": {
+      "address": "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7",
+      "vault_cap": "50000000000000000",
+      "global_cap": "5000000000000000000"
+    },
+    "USDC": {
+      "address": "0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343",
+      "vault_cap": "100000000",
+      "global_cap": "10000000000"
+    }
+  },
+  "note": "Test network. Caps are the values set at deployment, in base units."
+}

@@ -1,0 +1,26 @@
+{
+  "network": "mainnet",
+  "chain_id": "0x534e5f4d41494e",
+  "quantum_vault_class_hash": "0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7",
+  "quantum_vault_address": "0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666",
+  "deploy_transaction_hash": "0x025d5e0b4de0bbc04358d746a2074f8e0edc24ffcccd3fc8bc54cc48a3db3631",
+  "owner": "0x0539ab4635f19636ef43a86aa2464d6d9a59260b6610ba674e7296b414092835",
+  "tokens": {
+    "STRK": {
+      "address": "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
+      "vault_cap": "500000000000000000000",
+      "global_cap": "25000000000000000000000"
+    },
+    "ETH": {
+      "address": "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7",
+      "vault_cap": "100000000000000000",
+      "global_cap": "5000000000000000000"
+    },
+    "USDC": {
+      "address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
+      "vault_cap": "500000000",
+      "global_cap": "25000000000"
+    }
+  },
+  "note": "Caps are the values set at deployment, in base units. The owner can change them later with set_caps, so read get_token_info on the contract for the current values."
+}

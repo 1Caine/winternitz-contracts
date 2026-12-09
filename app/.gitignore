@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Copied from ../signer/pkg by scripts/sync-signer.mjs
+src/signer/
+public/signer/
+*.tsbuildinfo

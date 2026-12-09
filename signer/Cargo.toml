@@ -1,0 +1,73 @@
+[package]
+name = "wots"
+version = "0.1.0"
+edition = "2021"
+description = "Winternitz: WOTS+ over Starknet Poseidon with an XMSS-style Merkle tree"
+license = "MIT"
+publish = false
+
+# Standalone crate, not part of any parent workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["parallel", "wasm"]
+# Multi-threaded key generation with rayon. Only has an effect on native
+# targets, wasm32 builds are single threaded.
+parallel = ["dep:rayon"]
+# wasm-bindgen JS API. Only has an effect on wasm32 targets, so a plain
+#   wasm-pack build --target web --release
+# produces pkg/ and a plain `cargo test` builds no JS glue.
+wasm = ["dep:wasm-bindgen", "dep:js-sys"]
+
+[dependencies]
+starknet-crypto = { version = "0.8.1", default-features = false, features = ["alloc"] }
+# No `std`/`alloc` feature: that would pull in the Unicode normalization tables.
+# English mnemonics are plain ASCII, so the normalized API gives the same result.
+bip39 = { version = "2.2", default-features = false, features = ["zeroize"] }
+getrandom = { version = "0.2" }
+zeroize = { version = "1" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "0.2.130", optional = true }
+js-sys = { version = "0.3", optional = true }
+# Browser and node randomness for generate_mnemonic().
+getrandom = { version = "0.2", features = ["js"] }
+
+[dev-dependencies]
+proptest = "1"
+serde_json = "1"
+
+# Tests run thousands of Poseidon permutations. Unoptimized they take minutes.
+[profile.dev]
+opt-level = 3
+
+[profile.test]
+opt-level = 3
+
+# Optimize for size by default, but keep full speed where the time goes: the
+# field arithmetic, the Poseidon permutation and this crate's chain loops.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.release.package.wots]
+opt-level = 3
+[profile.release.package.lambdaworks-math]
+opt-level = 3
+[profile.release.package.lambdaworks-crypto]
+opt-level = 3
+[profile.release.package.starknet-types-core]
+opt-level = 3
+[profile.release.package.starknet-crypto]
+opt-level = 3
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-O3"]

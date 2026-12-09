@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#130e0c">
+<meta name="color-scheme" content="dark">
+<title>Winternitz emergency exit</title>
+<!--
+  Winternitz emergency exit, one self-contained file. Source and build steps:
+  https://github.com/1Caine/winternitz-contracts/tree/main/emergency-exit
+  Signer inside this file (sha256 of the WebAssembly module): __WASM_SHA256__
+  The Lexend typeface inside this file is Copyright 2018 The Lexend Project Authors, SIL Open Font License 1.1.
+-->
+<style>__STYLE__</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <span class="brand"><span class="mark" aria-hidden="true"></span><span>Winternitz</span></span>
+    <span class="tag">Emergency exit</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>Take your funds out without the website</h1>
+    <p class="lead">This file works on its own, with or without internet. It turns your 24 words into a signed withdrawal, and any Starknet account can send that withdrawal to the vault contract for you.</p>
+    <dl class="facts">
+      <div><dt>Signer inside this file</dt><dd id="fact-wasm" class="mono break">Starting</dd></div>
+      <div><dt>Requests this page has sent</dt><dd id="fact-requests" class="mono">0</dd></div>
+      <div><dt>This device</dt><dd id="fact-online">Checking</dd></div>
+    </dl>
+    <p class="note">The signer value is the SHA-256 of the signing module packed into this file. It should match the value published in the repository and on the Winternitz security page.</p>
+    <p class="alert" id="boot-error" role="alert" hidden></p>
+  </section>
+
+  <div id="steps" hidden>
+    <section class="step" id="step-net" aria-labelledby="h-net">
+      <h2 id="h-net"><span class="num">1</span>Network and vault contract</h2>
+      <div class="seg" role="group" aria-label="Network">
+        <button type="button" data-net="mainnet" aria-pressed="true">Mainnet</button>
+        <button type="button" data-net="sepolia" aria-pressed="false">Testnet</button>
+      </div>
+      <p class="hint" id="chain-name"></p>
+      <label class="lab" for="vault-address">Vault contract address</label>
+      <div class="field"><input data-bare id="vault-address" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
+      <p class="hint">This is the Winternitz vault contract. Change it only if you know your vault lives on another copy of the contract.</p>
+    </section>
+
+    <section class="step" id="step-phrase" aria-labelledby="h-phrase">
+      <h2 id="h-phrase"><span class="num">2</span>Your 24 words</h2>
+      <p class="body">The words stay inside this page. They are not stored and not sent anywhere. If you want to be certain, switch off your internet connection before you type them: everything except reading the chain works offline.</p>
+      <label class="lab" for="phrase">Recovery phrase</label>
+      <div class="field"><textarea data-bare id="phrase" rows="4" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="word one, word two, and so on"></textarea></div>
+      <p class="hint" id="phrase-count">0 of 24 words</p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="derive">Find my vault ids</button>
+        <button type="button" class="btn btn-ghost" id="wipe">Clear the words</button>
+      </div>
+      <div class="bar" id="derive-bar" hidden><div class="bar-track"><div class="bar-fill"></div></div><p class="bar-text" aria-live="polite"></p></div>
+      <p class="alert" id="phrase-error" role="alert" hidden></p>
+      <div id="candidates-wrap" hidden>
+        <h3>Vault ids this phrase can open</h3>
+        <p class="body">A vault id is public. It depends on the phrase and on how many one-time keys the vault was created with. Most vaults use 64.</p>
+        <div class="rows" id="candidates"></div>
+        <button type="button" class="btn btn-quiet" id="derive-more">Also try the rare sizes</button>
+      </div>
+    </section>
+
+    <section class="step" id="step-vault" aria-labelledby="h-vault" hidden>
+      <h2 id="h-vault"><span class="num">3</span>Vault state</h2>
+      <p class="body">A withdrawal is signed for the vault's current counter and with its next unused one-time key, so the page needs four public values from the chain. Let it read them, or fetch them on any other device and type them in here.</p>
+      <div class="seg" role="group" aria-label="How to get the vault state">
+        <button type="button" data-mode="chain" aria-pressed="true">Read from the chain</button>
+        <button type="button" data-mode="hand" aria-pressed="false">Enter by hand</button>
+      </div>
+
+      <div id="mode-chain">
+        <label class="lab" for="rpc-url">Starknet node address</label>
+        <div class="field"><input data-bare id="rpc-url" class="mono" type="url" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
+        <p class="hint">Any Starknet node works. Only public values are sent to it: the vault id and the contract address, never the words.</p>
+        <div class="actions"><button type="button" class="btn btn-primary" id="read-chain">Read the vault</button></div>
+      </div>
+
+      <div id="mode-hand" hidden>
+        <label class="lab" for="hand-candidate">Vault id to look up</label>
+        <div class="field"><select data-bare id="hand-candidate"></select></div>
+        <p class="body">On a device that is online, call <code>get_vault</code> on the vault contract with the id <code id="hand-id" class="break"></code>. The read tab of a block explorer does it, at <code id="hand-explorer" class="break"></code>, and so does this command:</p>
+        <pre class="code" id="hand-command"></pre>
+        <div class="actions" id="hand-copy"></div>
+        <label class="lab" for="hand-result">The answer of get_vault</label>
+        <div class="field"><textarea data-bare id="hand-result" class="mono" rows="4" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="Eight values, or the whole reply of the command"></textarea></div>
+        <p class="hint">The eight values are, in order: exists, public seed, root, tree height, next key, counter, keys left, withdrawals left.</p>
+        <div class="actions"><button type="button" class="btn btn-primary" id="use-hand">Use these values</button></div>
+      </div>
+
+      <div class="bar" id="vault-bar" hidden><div class="bar-track"><div class="bar-fill"></div></div><p class="bar-text" aria-live="polite"></p></div>
+      <p class="alert" id="vault-error" role="alert" hidden></p>
+
+      <dl class="summary" id="vault-summary" hidden>
+        <div><dt>Vault id</dt><dd id="sum-id" class="mono break"></dd></div>
+        <div><dt>Key tree</dt><dd id="sum-tree"></dd></div>
+        <div><dt>One-time keys</dt><dd id="sum-keys"></dd></div>
+        <div><dt>Counter</dt><dd id="sum-nonce" class="mono"></dd></div>
+        <div><dt>Balances</dt><dd id="sum-balances"></dd></div>
+      </dl>
+    </section>
+
+    <section class="step" id="step-withdraw" aria-labelledby="h-withdraw" hidden>
+      <h2 id="h-withdraw"><span class="num">4</span>Withdrawal</h2>
+      <div class="grid2">
+        <div>
+          <label class="lab" for="token">Token</label>
+          <div class="field"><select data-bare id="token"></select></div>
+        </div>
+        <div>
+          <label class="lab" for="amount">Amount</label>
+          <div class="field has-side"><input data-bare id="amount" inputmode="decimal" autocomplete="off" placeholder="0.0"><button type="button" class="btn btn-quiet" id="max" hidden>All of it</button></div>
+        </div>
+      </div>
+      <p class="hint" id="balance-hint"></p>
+      <div class="grid2" id="other-token" hidden>
+        <div>
+          <label class="lab" for="other-address">Token contract address</label>
+          <div class="field"><input data-bare id="other-address" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
+        </div>
+        <div>
+          <label class="lab" for="other-decimals">Decimal places</label>
+          <div class="field"><input data-bare id="other-decimals" inputmode="numeric" value="18"></div>
+        </div>
+      </div>
+      <label class="lab" for="recipient">Send the funds to</label>
+      <div class="field"><input data-bare id="recipient" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="0x..."></div>
+      <p class="hint">A Starknet address you control. It is part of what gets signed, so nobody who carries the withdrawal can change it.</p>
+      <div class="grid2">
+        <div>
+          <label class="lab" for="lifetime">Good for</label>
+          <div class="field"><select data-bare id="lifetime">
+            <option value="3600">1 hour</option>
+            <option value="86400" selected>24 hours</option>
+            <option value="604800">7 days</option>
+          </select></div>
+        </div>
+        <div>
+          <label class="lab" for="leaf">One-time key number</label>
+          <div class="field"><input data-bare id="leaf" type="number" inputmode="numeric" step="1"></div>
+        </div>
+      </div>
+      <p class="hint">Each key may sign one withdrawal only. The page starts at the next key the chain has not seen. If you signed a withdrawal somewhere else that never arrived on chain, raise the number by one for each of those: skipping keys is allowed, using one twice is not.</p>
+      <div class="actions"><button type="button" class="btn btn-primary" id="sign">Sign the withdrawal</button></div>
+      <p class="alert" id="withdraw-error" role="alert" hidden></p>
+    </section>
+
+    <section class="step" id="step-result" aria-labelledby="h-result" hidden>
+      <h2 id="h-result"><span class="num">5</span>Signed withdrawal</h2>
+      <dl class="summary">
+        <div><dt>Pays out</dt><dd id="res-what" class="break"></dd></div>
+        <div><dt>Signed with</dt><dd id="res-key"></dd></div>
+        <div><dt>Good until</dt><dd id="res-expiry"></dd></div>
+        <div><dt>Message</dt><dd id="res-hash" class="mono break"></dd></div>
+        <div><dt>Signature</dt><dd id="res-check"></dd></div>
+      </dl>
+      <p class="body">The signature is what moves the funds, and it only allows this exact payout. Whoever sends it pays the network fee and gains nothing else, so any Starknet account will do: yours, a friend's, or a service. Pick one of the ways below.</p>
+
+      <h3>With a browser wallet</h3>
+      <div id="wallet-send" hidden>
+        <div class="actions"><button type="button" class="btn btn-primary" id="wallet-send-go">Send with my wallet</button></div>
+        <p class="hint" id="wallet-result" aria-live="polite"></p>
+        <p class="alert" id="wallet-error" role="alert" hidden></p>
+      </div>
+      <p class="hint" id="wallet-none">No wallet extension is visible to this page. Extensions do not look at pages opened straight from a file. To use one, serve this folder on your own computer (for example with <code>python3 -m http.server</code>) and open the file through that address.</p>
+
+      <h3>As one call, for any wallet or script</h3>
+      <pre class="code" id="out-json"></pre>
+      <div class="actions"><span id="copy-json"></span><button type="button" class="btn btn-quiet" id="download-json">Save as a file</button></div>
+
+      <h3>From a terminal</h3>
+      <p class="hint">Starknet Foundry:</p>
+      <pre class="code" id="out-sncast"></pre>
+      <div class="actions" id="copy-sncast"></div>
+      <p class="hint">Starkli:</p>
+      <pre class="code" id="out-starkli"></pre>
+      <div class="actions" id="copy-starkli"></div>
+
+      <h3>Field by field, for a block explorer's write tab</h3>
+      <p class="hint">Open the vault contract, choose <code>withdraw</code> and fill in these values.</p>
+      <div class="rows" id="out-fields"></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <p>Winternitz emergency exit. Open source under the MIT licence. Check the SHA-256 of this file against the one in the repository before you trust a copy.</p>
+  </footer>
+</main>
+<script type="application/octet-stream" id="wots-wasm">__WASM_BASE64__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+# Rebuilds everything in this repository on a clean machine and compares the results with the
+# committed hashes, the deployed contracts and the files the live site serves.
+name: verify
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Contract class hashes match mainnet
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
+        with:
+          tool-versions: .tool-versions
+          cache: "false"
+      - uses: foundry-rs/setup-snfoundry@375610cdd37e7ea1271b527ba7ddcc317f7e0fae # v6.0.1
+        with:
+          tool-versions: .tool-versions
+      - run: python3 scripts/class_hashes.py
+      - run: scarb build && python3 scripts/check_surface.py
+
+  signer:
+    name: Signer build is reproducible
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and compare with signer/pkg/SHA256SUMS
+        run: ./signer/build.sh --check
+      - name: Run the built module against the shared test vectors
+        run: node signer/js/smoke.mjs signer/pkg
+      - name: Rust tests
+        working-directory: signer
+        run: cargo test --release --locked
+
+  emergency-exit:
+    name: Emergency exit file is what the source builds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node emergency-exit/build.mjs --check
+      - run: cd emergency-exit && sha256sum -c SHA256SUMS
+
+  app:
+    name: Self-hosted app builds with the published signer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - working-directory: app
+        run: npm ci && npm run build && npm run check
+
+  live-site:
+    name: The live site serves the signer built here
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compare the served module with signer/pkg/SHA256SUMS
+        run: |
+          want="$(grep ' wots_bg.wasm$' signer/pkg/SHA256SUMS | cut -d' ' -f1)"
+          got="$(curl -fsSL --retry 3 https://winternitz.network/wots/wots_bg.wasm | sha256sum | cut -d' ' -f1)"
+          echo "repository: $want"
+          echo "live site:  $got"
+          test "$want" = "$got"
+      - name: The security page prints the same hashes as this repository
+        run: |
+          page="$(curl -fsSL --retry 3 https://winternitz.network/security)"
+          signer="$(grep ' wots_bg.wasm$' signer/pkg/SHA256SUMS | cut -d' ' -f1)"
+          exit_file="$(cut -d' ' -f1 emergency-exit/SHA256SUMS)"
+          echo "$page" | grep -q "$signer"
+          echo "$page" | grep -q "$exit_file"
+          echo "$page" | grep -q "0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7"
