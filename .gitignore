@@ -1,2 +1,4 @@
 target/
 .snfoundry_cache/
+# Written when the v1 package is built on its own. The lock that counts is vault-v2/Scarb.lock.
+vault-v2/v1/Scarb.lock
