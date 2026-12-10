@@ -9,7 +9,7 @@ Run it from anywhere: it works on the `vault-v2` folder it lives in. Needs
 scarb, sncast and python3 (standard library only). The versions are pinned in
 `.tool-versions` of the repository. The build goes into a new temporary
 folder, so an existing `target/` is neither used nor changed. Nothing is sent
-to any network and no node is asked: Vault v2 is not deployed anywhere yet.
+to any network and no node is asked.
 
 Two things are checked:
 
@@ -20,9 +20,9 @@ Two things are checked:
    code is the deployed code.
 2. `Scarb.lock` is used as committed.
 
-The class hash and the compiled class hash of `QuantumVaultV2` are printed.
-`EXPECTED_V2` below is empty until a build is declared. Fill it in then and
-the script compares against it as well.
+The class hash and the compiled class hash of `QuantumVaultV2` are printed
+and compared with `EXPECTED_V2`, the class declared on mainnet and run by the
+Vault v2 contract there (see `deployments/mainnet.json`).
 
 Exit code 0 means every check passed.
 """
@@ -45,8 +45,12 @@ EXPECTED_V1 = {
     "class_hash": "0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7",
     "compiled_class_hash": "0x032c5a09ad8e7a5b932d7ba3d78fd20a65d4ecd4a2b57fc8c13803ee00cf91ea",
 }
-# Vault v2. Not declared anywhere yet, so there is nothing to compare with.
-EXPECTED_V2 = {}
+# The class of Vault v2 on mainnet, declared in transaction
+# 0x04ed68ebf2db1248053c477bac8828dd8196e03f4bf61866d6a6ecc4dcac20e6.
+EXPECTED_V2 = {
+    "class_hash": "0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8",
+    "compiled_class_hash": "0x039a0c1a535bcad597ee544906c9fa6c3e6236cd7e18cd5593b0845c1fc4d164",
+}
 
 PRIME = 2**251 + 17 * 2**192 + 1
 failures = []
@@ -216,9 +220,10 @@ def main():
         )
     if EXPECTED_V2:
         for key in ("class_hash", "compiled_class_hash"):
-            check_(same(built["QuantumVaultV2"][key], EXPECTED_V2[key]), "QuantumVaultV2 %s" % key.replace("_", " "))
-    else:
-        say("  note  QuantumVaultV2 is not declared anywhere yet, nothing to compare its hashes with")
+            check_(
+                same(built["QuantumVaultV2"][key], EXPECTED_V2[key]),
+                "QuantumVaultV2 built here has the %s of Vault v2 on mainnet" % key.replace("_", " "),
+            )
 
     if args.json:
         print(json.dumps(built, indent=2, sort_keys=True))

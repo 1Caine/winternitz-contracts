@@ -5,10 +5,10 @@ xSTRK behind the same hash-based one-time signatures, takes a capped fee on with
 xSTRK yield, and lowers those fees for a vault that has $WOTS staked on it. Its full behaviour is
 fixed in [`../docs/SPEC-V2.md`](../docs/SPEC-V2.md).
 
-**Status: not deployed.** The contract is built and tested here and has been rehearsed on a local
-fork of mainnet. It has had no outside review yet. The plan is to launch it with low deposit caps
-and to raise them only after an outside review. The first vault stays deployed, unchanged and free
-of fees, and nobody has to move.
+**Status: deployed on Starknet mainnet** at
+`0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94`, with low deposit caps. It has
+had no outside review yet, and the caps are raised only after one. The first vault stays deployed,
+unchanged and free of fees, and nobody has to move.
 
 ## What stays the same
 
@@ -91,9 +91,11 @@ well. The signer and the contract are therefore checked against the same data.
 
     QuantumVaultV2 class hash            0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8
 
-This is the hash of the code as it stands. It is not declared on any network, and it changes with
-any change to the source before launch. The deployed address, the constructor arguments and the
-caps in force will be published in `../deployments` when the contract goes live.
+This is the class declared on mainnet and run by the Vault v2 contract at
+`0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94`. The script compares the build
+with it, and anyone can ask a node for the class at that address. The declare and deploy
+transactions, the constructor values and the caps set at deployment are in
+`../deployments/mainnet.json` under `quantum_vault_v2`.
 
 ## Files
 

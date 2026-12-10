@@ -52,8 +52,7 @@ export const NETWORKS: Record<NetId, NetConfig> = {
     rpcs: ["https://starknet-rpc.publicnode.com", "https://api.zan.top/public/starknet-mainnet"],
     vault: "0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666",
     tokens: MAIN_TOKENS,
-    // Vault v2 is not deployed yet. Its address goes here at launch.
-    vault2: "",
+    vault2: "0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94",
     tokens2: [...MAIN_TOKENS, XSTRK],
     testnet: false,
   },

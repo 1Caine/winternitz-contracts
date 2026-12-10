@@ -11,7 +11,7 @@ can be rebuilt and compared with what is deployed and what the site serves.
 | `app/` | a self-hosted vault app: create, deposit, withdraw, restore and rotate, with no backend | `cd app && npm ci && npm run dev`, against any Starknet node |
 | `emergency-exit/` | one offline HTML file that turns the 24 words into a signed withdrawal any Starknet account can send | `node emergency-exit/build.mjs --check` rebuilds the file and compares it with the committed one |
 | `docs/SPEC.md` | the specification of the signature scheme, the seed derivation and the signed messages | |
-| `vault-v2/`, `docs/SPEC-V2.md` | `QuantumVaultV2`, a second vault next to the first one: xSTRK, capped fees and lower fees for staked $WOTS. Built and tested, not deployed yet, see `vault-v2/README.md` | `cd vault-v2 && snforge test && python3 scripts/class_hashes.py` |
+| `vault-v2/`, `docs/SPEC-V2.md` | `QuantumVaultV2`, a second vault next to the first one: xSTRK, capped fees and lower fees for staked $WOTS. Deployed on mainnet with low deposit caps, see `vault-v2/README.md` | `cd vault-v2 && snforge test && python3 scripts/class_hashes.py` |
 
 The workflow in `.github/workflows/verify.yml` runs all of these checks on a clean machine on every
 change and once a day, including the comparison with the live site.
@@ -22,7 +22,9 @@ change and once a day, including the comparison with the live site.
 |---|---|
 | `QuantumVault` class hash, the mainnet vault | `0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7` |
 | mainnet vault address | `0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666` |
-| signer module `wots_bg.wasm`, SHA-256 | `b68d419a9c66bd15973d48834d9e023470502a1546c1c415c99f3372d82eaa67` |
+| `QuantumVaultV2` class hash, Vault v2 on mainnet | `0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8` |
+| mainnet Vault v2 address | `0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94` |
+| signer module `wots_bg.wasm`, SHA-256 | `ce7054024ad18f34c49c2252837b923ee6d768570a6ef140dde46c4fc1ecd214` |
 | `emergency-exit.html`, SHA-256 | see `emergency-exit/SHA256SUMS` |
 
 ## Proven on mainnet
@@ -124,13 +126,16 @@ With `asdf` or `mise`, `asdf install` in this folder installs the pinned tools.
 | contract | class hash | compiled class hash | where |
 |---|---|---|---|
 | `QuantumVault` | `0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7` | `0x032c5a09ad8e7a5b932d7ba3d78fd20a65d4ecd4a2b57fc8c13803ee00cf91ea` | declared on mainnet and Sepolia, deployed on both |
+| `QuantumVaultV2` | `0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8` | `0x039a0c1a535bcad597ee544906c9fa6c3e6236cd7e18cd5593b0845c1fc4d164` | declared and deployed on mainnet, built in `vault-v2/` |
 | `WinternitzAccount` | `0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448` | `0x008cb392b1e807d6b1a4e275cbfee46691e787219407cc91364577fe392054c5` | declared on Sepolia only, mainnet when the Winternitz Account launches |
 
 The mainnet vault is at
 `0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666`. Its
 address, class hash, deployment transaction, owner and token list are in
 `deployments/mainnet.json`, and the Sepolia test deployment is in
-`deployments/sepolia.json`. The account contract is not declared on mainnet, so
+`deployments/sepolia.json`. Vault v2 is at
+`0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94`, recorded in the same
+file under `quantum_vault_v2`. The account contract is not declared on mainnet, so
 there is no mainnet account class to compare yet. It will be declared when the
 Winternitz Account launches, from this same pinned build. On Sepolia the same
 script shows that its class is declared.

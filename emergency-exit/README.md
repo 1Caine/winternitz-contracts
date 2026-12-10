@@ -17,8 +17,8 @@ network fee and can change nothing.
 ## Use it
 
 1. Download `emergency-exit.html` and check its hash (see below).
-2. Open the file. Choose the network and the vault contract. The mainnet Vault v1 contract is filled
-   in. For Vault v2, type the contract address if the field is empty (see "Vault v1 and Vault v2").
+2. Open the file. Choose the network and the vault contract. The mainnet addresses of Vault v1 and
+   Vault v2 are filled in (see "Vault v1 and Vault v2").
 3. Type the 24 words. The page shows the vault ids the phrase can open, for both contracts. These
    are public values.
 4. Give the page the vault's state, four public values the signature depends on:
@@ -49,9 +49,10 @@ The two contracts are kept apart in three ways, and the page follows all three.
   answers `v1_vault` and Vault v1 does not. The page then switches to the right key path by itself,
   whatever was chosen. Without internet, the choice made in step 1 decides.
 
-This copy of the file was built before Vault v2 had a mainnet address, so choosing Vault v2 leaves
-the address field empty. Type the address printed on the Winternitz security page and in this
-repository. A later copy of the file will carry it (`VAULT_V2_MAINNET` in `src/app.js`).
+The file carries the mainnet address of Vault v2,
+`0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94` (`VAULT_V2_MAINNET` in `src/app.js`,
+also in `../deployments/mainnet.json`). A copy of the file built before Vault v2 was deployed leaves
+that field empty: type the address there, or download the current file.
 
 On mainnet, Vault v2 holds xSTRK next to STRK, ETH and USDC.
 

@@ -8,10 +8,10 @@ const STRK = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d
 const ETH = "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7";
 const XSTRK = "0x028d709c875c0ceac3dce7065bec5328186dc89fe254527084d1689910954b0a";
 /**
- * The Vault v2 contract on each network. Empty means Vault v2 has no address there yet: the address
- * field then starts empty and takes whatever address is typed in. Fill these in when Vault v2 is deployed.
+ * The Vault v2 contract on each network. Empty means Vault v2 has no address there: the address
+ * field then starts empty and takes whatever address is typed in.
  */
-const VAULT_V2_MAINNET = "";
+const VAULT_V2_MAINNET = "0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94";
 const VAULT_V2_SEPOLIA = "";
 const MAINNET_TOKENS = [
   { symbol: "STRK", address: STRK, decimals: 18 },

@@ -22,5 +22,55 @@
       "global_cap": "25000000000"
     }
   },
-  "note": "Caps are the values set at deployment, in base units. The owner can change them later with set_caps, so read get_token_info on the contract for the current values."
+  "note": "Caps are the values set at deployment, in base units. The owner can change them later with set_caps, so read get_token_info on the contract for the current values.",
+  "quantum_vault_v2": {
+    "class_hash": "0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8",
+    "compiled_class_hash": "0x039a0c1a535bcad597ee544906c9fa6c3e6236cd7e18cd5593b0845c1fc4d164",
+    "address": "0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94",
+    "declare_transaction_hash": "0x04ed68ebf2db1248053c477bac8828dd8196e03f4bf61866d6a6ecc4dcac20e6",
+    "deploy_transaction_hash": "0x006d2f8c2c3c4ee79ca64cb6fd8bcb6de2fa5045a9a51a3a47dc32922ab6111d",
+    "deploy_block": 19267356,
+    "salt": "0x2026",
+    "owner": "0x0539ab4635f19636ef43a86aa2464d6d9a59260b6610ba674e7296b414092835",
+    "v1_vault": "0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666",
+    "tokens": {
+      "STRK": {
+        "address": "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
+        "kind": "plain",
+        "vault_cap": "500000000000000000000",
+        "global_cap": "25000000000000000000000",
+        "stakers_first": false
+      },
+      "ETH": {
+        "address": "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7",
+        "kind": "plain",
+        "vault_cap": "100000000000000000",
+        "global_cap": "5000000000000000000",
+        "stakers_first": false
+      },
+      "USDC": {
+        "address": "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
+        "kind": "plain",
+        "vault_cap": "500000000",
+        "global_cap": "25000000000",
+        "stakers_first": false
+      },
+      "xSTRK": {
+        "address": "0x028d709c875c0ceac3dce7065bec5328186dc89fe254527084d1689910954b0a",
+        "kind": "yield",
+        "vault_cap": "200000000000000000000",
+        "global_cap": "5000000000000000000000",
+        "stakers_first": true
+      }
+    },
+    "fees_at_deployment": {
+      "withdraw_fee_bps": 25,
+      "yield_fee_bps": 1000,
+      "min_stake_age_seconds": 604800,
+      "tier_1_ppm": 100,
+      "tier_2_ppm": 1000,
+      "buyback_bps": 3000
+    },
+    "note": "Values as set by the constructor, in base units. The owner can change caps with set_caps, open a stakers-first token with open_to_public, and change fees within the hard caps after a public notice, so read get_token_info, get_fees and get_pending_fees on the contract for the current values. The fee wallets and the $WOTS token are set by the owner after deployment, read get_fee_wallets and get_wots."
+  }
 }
