@@ -158,6 +158,10 @@ hashes:
   https://voyager.online/class/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
 - the mainnet vault contract:
   https://voyager.online/contract/0x04c45b7f3e0fa499ef3441c98a6f285093676000c338356c11ba0ab039189666
+- `QuantumVaultV2` on mainnet:
+  https://voyager.online/class/0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8
+- the mainnet Vault v2 contract:
+  https://voyager.online/contract/0x02b701cec782f06d56042582c48d3dcd95ff380f1bb2f2db26ca07099e17cb94
 - `QuantumVault` on Sepolia:
   https://sepolia.voyager.online/class/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
 - `WinternitzAccount` on Sepolia:
@@ -166,11 +170,18 @@ hashes:
 Voyager also answers without a browser:
 
     curl https://api.voyager.online/beta/class-verify/check/0x044b90d90c4c38201355d07579de73879c59444ee4375f13c044c8959a60c7d7
+    curl https://api.voyager.online/beta/class-verify/check/0x024f74a20a7e90264402faf40d94716fa2205a7a5b87757598e5c677f461afc8
     curl https://sepolia-api.voyager.online/beta/class-verify/check/0x00f239c13c74fa0bd39591c0568447ea96bb9412345f5312aabdab4322626448
 
-Both return `"verified": true` with the contract name, the compiler version
+Each returns `"verified": true` with the contract name, the compiler version
 2.22.0 and the license. The verification was submitted with
 `sncast verify --verifier voyager --class-hash <hash> --contract-name <name> --network <mainnet or sepolia>`.
+For Vault v2 it was submitted from a copy of `vault-v2/` in which `v1/src` holds
+the files of `src/` instead of the link to them, because the upload does not
+follow links. The copy builds the same class.
+
+An external reviewer finds the commit, the files, the deployed code and the
+threat model in [`AUDIT-SCOPE.md`](AUDIT-SCOPE.md).
 
 ## QuantumVault
 
