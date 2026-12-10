@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NETWORKS, type NetId } from "@/config";
+import { NETWORKS, type Gen, type NetId } from "@/config";
 import { contractUrl } from "@/lib/rpc";
 import { go, href } from "@/lib/route";
-import { setNet, useSettings } from "@/lib/settings";
+import { setNet, tokensAt, useSettings, vaultAt } from "@/lib/settings";
 import { formatUnits, shortAddr } from "@/lib/units";
-import { adoptTree, knowsTree, loadVault, locateVault, type VaultState } from "@/lib/vault/chain";
+import { accountOf, adoptTree, knowsTree, loadVault, locateVault, type VaultState } from "@/lib/vault/chain";
 import { saveVault, useVaults, type FirstTree } from "@/lib/vault/registry";
 import { holdTree, signIn, signOut, useSession } from "@/lib/vault/session";
 import { MIN_PASSWORD, downloadBackup, sealPhrase, type Backup } from "@/lib/wots/backup";
 import { wots, type KeyTree } from "@/lib/wots/client";
 import { DEFAULT_H, RARE_SIZES, SIZES, restoreTree, type RestoreStep } from "@/lib/wots/restore";
 import { DepositForm } from "@/ui/DepositForm";
+import { FeeTerms } from "@/ui/FeeLine";
 import { ArrowRight, Check } from "@/ui/Icons";
 import { LiveMark } from "@/ui/Mark";
 import { PhraseSource } from "@/ui/PhraseSource";
@@ -24,7 +25,7 @@ const SIZE_OPTIONS = [
   { h: 8, keys: 256 },
 ];
 
-function CreateVault({ net, vault, onMade, onRestore }: { net: NetId; vault: string; onMade: (m: Made) => void; onRestore: () => void }) {
+function CreateVault({ net, gen, vault, onMade, onRestore }: { net: NetId; gen: Gen; vault: string; onMade: (m: Made) => void; onRestore: () => void }) {
   const [phrase, setPhrase] = useState<string | null>(null);
   const [h, setH] = useState(DEFAULT_H);
   const [pw, setPw] = useState("");
@@ -52,11 +53,12 @@ function CreateVault({ net, vault, onMade, onRestore }: { net: NetId; vault: str
 
   const ensureTree = async (): Promise<KeyTree> => {
     if (!phrase) throw new Error("The recovery phrase is not ready yet.");
-    if (tree.current?.h === h) return tree.current;
+    if (tree.current?.h === h && tree.current.account === accountOf(gen)) return tree.current;
     if (tree.current) await wots.close(tree.current.sid);
     setProgress(0);
     try {
-      tree.current = await wots.open(phrase, 0, 0, h, setProgress);
+      // A new vault is opened on the newest contract the app knows, under that contract's own key path.
+      tree.current = await wots.open(phrase, accountOf(gen), 0, h, setProgress);
       return tree.current;
     } finally {
       setProgress(null);
@@ -177,7 +179,7 @@ function CreateVault({ net, vault, onMade, onRestore }: { net: NetId; vault: str
   );
 }
 
-function RestoreVault({ net, vault, onMade, onBack }: { net: NetId; vault: string; onMade: (m: Made) => void; onBack: () => void }) {
+function RestoreVault({ net, gen, vault, onMade, onBack }: { net: NetId; gen: Gen; vault: string; onMade: (m: Made) => void; onBack: () => void }) {
   const [step, setStep] = useState<RestoreStep | null>(null);
   const [miss, setMiss] = useState<"standard" | "all" | null>(null);
   // Held only between a miss at the standard sizes and the wider search, then dropped.
@@ -186,8 +188,22 @@ function RestoreVault({ net, vault, onMade, onBack }: { net: NetId; vault: strin
   const find = async (m: string, b: Backup | null, sizes: number[] = SIZES) => {
     setMiss(null);
     try {
-      const r = await restoreTree(m, 0, locateVault(net), setStep, sizes);
+      // An older vault of the same phrase lives on the first contract, under its own key path.
+      const v1 = gen === 2 ? vaultAt(net, 1) : null;
+      const older = v1 ? await restoreTree(m, accountOf(1), locateVault(net, 1), setStep, sizes) : null;
+      if (older?.found) {
+        saveVault({ net, contract: v1!, id: older.first.keyId, created: new Date().toISOString(), first: { pubSeed: older.first.pubSeed, root: older.first.root, h: older.first.h }, sealed: b });
+        holdTree(net, older.first.keyId, { tree: older.tree, index: older.index });
+      } else if (older) await wots.close(older.tree.sid);
+      const r = await restoreTree(m, accountOf(gen), locateVault(net, gen), setStep, sizes);
       const rec = { net, contract: vault, id: r.first.keyId, created: new Date().toISOString(), first: { pubSeed: r.first.pubSeed, root: r.first.root, h: r.first.h }, sealed: b };
+      if (older?.found && !r.found) {
+        // Only the older vault exists. It is in the list now, where it can be used or moved to Vault v2.
+        await wots.close(r.tree.sid);
+        kept.current = null;
+        go("vaults");
+        return;
+      }
       if (r.found) {
         saveVault(rec);
         holdTree(net, rec.id, { tree: r.tree, index: r.index });
@@ -247,7 +263,10 @@ function RestoreVault({ net, vault, onMade, onBack }: { net: NetId; vault: strin
 }
 
 export function OpenVault() {
-  const { net, vault, customVault } = useSettings();
+  const { net, gen, customVault, customVault2 } = useSettings();
+  // New vaults go to the newest contract this app knows on the network.
+  const vault = vaultAt(net, gen)!;
+  const custom = gen === 2 ? customVault2 : customVault;
   const session = useSession();
   const wallet = session.walletNet === net ? session.wallet : null;
   const vaults = useVaults();
@@ -255,23 +274,37 @@ export function OpenVault() {
   const [madeKey, setMadeKey] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [state, setState] = useState<VaultState | null>(null);
+  const [terms, setTerms] = useState<VaultState | null>(null);
   const [more, setMore] = useState(false);
   const place = `${net}:${vault}`;
   const mine = made && madeKey === place ? made : null;
-  const tokens = NETWORKS[net].tokens;
-  const here = vaults?.filter((v) => v.net === net && BigInt(v.contract) === BigInt(vault)).length ?? 0;
+  const tokens = tokensAt(net, gen);
+  const v1 = vaultAt(net, 1);
+  const here = vaults?.filter((v) => v.net === net && (BigInt(v.contract) === BigInt(vault) || (v1 !== null && BigInt(v.contract) === BigInt(v1)))).length ?? 0;
 
   const refresh = useCallback(async () => {
     if (!mine) return setState(null);
     try {
-      setState(await loadVault(net, mine.id));
+      setState(await loadVault(net, gen, mine.id));
     } catch {
       // A failed read keeps the last known state on screen.
     }
-  }, [net, mine]);
+  }, [net, gen, mine]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The contract-wide fees of Vault v2. They do not depend on a vault, so the empty id is read.
+  useEffect(() => {
+    setTerms(null);
+    if (gen !== 2) return;
+    let live = true;
+    loadVault(net, 2, "0x0")
+      .then((s) => live && setTerms(s))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [net, gen, vault]);
 
   const funded = Boolean(state?.exists && state.balances.some((b) => b > 0n));
   const current = !wallet ? 1 : funded && !more ? 4 : !mine ? 2 : 3;
@@ -309,14 +342,14 @@ export function OpenVault() {
 
           <Panel n={2} title={restoring ? "Find your vault" : "Create vault"} state={mine ? "done" : current === 2 ? "now" : "next"} summary={mine ? <span data-made-id={mine.id}>Vault {shortAddr(mine.id, 6, 4)}</span> : null}>
             {restoring ? (
-              <RestoreVault net={net} vault={vault} onBack={() => setRestoring(false)} onMade={(m) => { setMade(m); setMadeKey(place); setRestoring(false); }} />
+              <RestoreVault net={net} gen={gen} vault={vault} onBack={() => setRestoring(false)} onMade={(m) => { setMade(m); setMadeKey(place); setRestoring(false); }} />
             ) : (
-              <CreateVault net={net} vault={vault} onRestore={() => setRestoring(true)} onMade={(m) => { setMade(m); setMadeKey(place); }} />
+              <CreateVault net={net} gen={gen} vault={vault} onRestore={() => setRestoring(true)} onMade={(m) => { setMade(m); setMadeKey(place); }} />
             )}
           </Panel>
 
           <Panel n={3} title="Deposit" state={current === 3 ? "now" : current === 4 ? "done" : "next"} summary={inVault ? <span>{inVault} in the vault</span> : null}>
-            {mine ? <DepositForm net={net} wallet={wallet} vaultId={mine.id} first={mine.first} state={state} onDone={() => { setMore(false); void refresh(); }} /> : null}
+            {mine ? <DepositForm net={net} gen={gen} wallet={wallet} vaultId={mine.id} first={mine.first} state={state} onDone={() => { setMore(false); void refresh(); }} /> : null}
           </Panel>
 
           <Panel n={4} title="Done" state={current === 4 ? "now" : "next"}>
@@ -348,17 +381,17 @@ export function OpenVault() {
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4 px-5 py-4">
-            <dt className="label">Vault contract</dt>
+            <dt className="label">{gen === 2 ? "Vault v2 contract" : "Vault contract"}</dt>
             <dd>
               <a data-vault-contract={vault} href={contractUrl(net, vault)} target="_blank" rel="noreferrer" className="link mono text-[12px]">
                 {shortAddr(vault, 6, 4)}
               </a>
             </dd>
           </div>
-          {customVault ? (
+          {custom ? (
             <div className="px-5 py-4">
-              <dt className="label">Custom contract</dt>
-              <dd className="mt-2 text-[12.5px] text-coral-2">This is not the published Winternitz vault. It was set in Settings on this browser.</dd>
+              <dt className="label">{gen === 2 ? "Set in Settings" : "Custom contract"}</dt>
+              <dd className="mt-2 text-[12.5px] text-coral-2">{gen === 2 ? "This Vault v2 address was typed into Settings on this browser. Check it against the address Winternitz publishes before you deposit." : "This is not the published Winternitz vault. It was set in Settings on this browser."}</dd>
             </div>
           ) : null}
           <div className="flex items-center justify-between gap-4 px-5 py-4">
@@ -367,8 +400,20 @@ export function OpenVault() {
           </div>
           <div className="px-5 py-4">
             <dt className="label">What the owner can do</dt>
-            <dd className="mt-2 text-[12.5px] text-ink-2">Pause new deposits and set deposit limits. It cannot move, freeze or redirect what a vault holds, and withdrawals always work.</dd>
+            <dd className="mt-2 text-[12.5px] text-ink-2">
+              {gen === 2
+                ? "Pause new deposits, set deposit limits, and set the fees below their fixed caps with 7 days of notice before any increase. It cannot move, freeze or redirect what a vault holds, and withdrawals always work."
+                : "Pause new deposits and set deposit limits. It cannot move, freeze or redirect what a vault holds, and withdrawals always work."}
+            </dd>
           </div>
+          {gen === 2 ? (
+            <div className="px-5 py-4">
+              <dt className="label">Fees, read from the contract</dt>
+              <dd className="mt-2 text-[12.5px] text-ink-2">
+                <FeeTerms state={terms} />
+              </dd>
+            </div>
+          ) : null}
           {NETWORKS[net].testnet ? (
             <div className="px-5 py-4">
               <dt className="label">Testnet</dt>

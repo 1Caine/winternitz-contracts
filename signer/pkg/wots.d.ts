@@ -105,10 +105,27 @@ export function validate_mnemonic(mnemonic: string): boolean;
 export function vault_rotate_hash(chain_id: Num, vault_address: Num, vault_id: Num, new_pub_seed: Num, new_root: Num, new_h: number, nonce: Num, expiry: Num): string;
 
 /**
+ * Quantum Vault v2 rotate hash (docs/SPEC-V2.md section 8).
+ */
+export function vault_rotate_hash_v3(chain_id: Num, vault_address: Num, vault_id: Num, new_pub_seed: Num, new_root: Num, new_h: number, nonce: Num, expiry: Num): string;
+
+/**
+ * The `account` number of Quantum Vault v2 key trees. Pass it to
+ * `derive_keys`. v1 vault trees use account 0, and the two must never mix.
+ */
+export function vault_v2_account(): number;
+
+/**
  * Spec section 9, vault withdraw hash (V2). `amount` is a u256, `nonce` a
  * u64, `expiry` a u64 unix time in seconds and the last argument.
  */
 export function vault_withdraw_hash(chain_id: Num, vault_address: Num, vault_id: Num, token: Num, recipient: Num, amount: Num, nonce: Num, expiry: Num): string;
+
+/**
+ * Quantum Vault v2 withdraw hash (docs/SPEC-V2.md section 8). `amount` and
+ * `min_received` are u256, `nonce` and `expiry` u64.
+ */
+export function vault_withdraw_hash_v3(chain_id: Num, vault_address: Num, vault_id: Num, token: Num, recipient: Num, amount: Num, min_received: Num, nonce: Num, expiry: Num): string;
 
 /**
  * Verify a serialized signature against `(pub_seed, root, h)`.
@@ -132,7 +149,10 @@ export interface InitOutput {
     readonly tree_from_leaves: (a: any, b: number, c: number, d: number) => [number, number, number];
     readonly validate_mnemonic: (a: number, b: number) => number;
     readonly vault_rotate_hash: (a: any, b: any, c: any, d: any, e: any, f: number, g: any, h: any) => [number, number, number, number];
+    readonly vault_rotate_hash_v3: (a: any, b: any, c: any, d: any, e: any, f: number, g: any, h: any) => [number, number, number, number];
+    readonly vault_v2_account: () => number;
     readonly vault_withdraw_hash: (a: any, b: any, c: any, d: any, e: any, f: any, g: any, h: any) => [number, number, number, number];
+    readonly vault_withdraw_hash_v3: (a: any, b: any, c: any, d: any, e: any, f: any, g: any, h: any, i: any) => [number, number, number, number];
     readonly verify: (a: any, b: any, c: number, d: any, e: any) => [number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

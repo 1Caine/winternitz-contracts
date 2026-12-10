@@ -28,6 +28,27 @@ jobs:
       - run: python3 scripts/class_hashes.py
       - run: scarb build && python3 scripts/check_surface.py
 
+  vault-v2:
+    name: Vault v2 builds from the deployed v1 sources and passes its tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
+        with:
+          tool-versions: .tool-versions
+          cache: "false"
+      - uses: foundry-rs/setup-snfoundry@375610cdd37e7ea1271b527ba7ddcc317f7e0fae # v6.0.1
+        with:
+          tool-versions: .tool-versions
+      - name: Rebuild in a clean folder, compare the v1 class with mainnet, print the v2 class hash
+        run: python3 vault-v2/scripts/class_hashes.py
+      - name: What the compiled class can do at all
+        working-directory: vault-v2
+        run: scarb build && python3 scripts/check_surface.py
+      - name: Tests, including the v1 and v2 key path tests and the mainnet fork
+        working-directory: vault-v2
+        run: snforge test
+
   signer:
     name: Signer build is reproducible
     runs-on: ubuntu-24.04

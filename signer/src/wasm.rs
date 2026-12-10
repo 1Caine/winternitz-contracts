@@ -400,6 +400,66 @@ pub fn vault_rotate_hash(
     )))
 }
 
+/// The `account` number of Quantum Vault v2 key trees. Pass it to
+/// `derive_keys`. v1 vault trees use account 0, and the two must never mix.
+#[wasm_bindgen]
+pub fn vault_v2_account() -> u32 {
+    crate::seed::VAULT_V2_ACCOUNT
+}
+
+/// Quantum Vault v2 withdraw hash (docs/SPEC-V2.md section 8). `amount` and
+/// `min_received` are u256, `nonce` and `expiry` u64.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn vault_withdraw_hash_v3(
+    chain_id: JsNum,
+    vault_address: JsNum,
+    vault_id: JsNum,
+    token: JsNum,
+    recipient: JsNum,
+    amount: JsNum,
+    min_received: JsNum,
+    nonce: JsNum,
+    expiry: JsNum,
+) -> Result<String, JsError> {
+    Ok(hex(&crate::msg::vault_withdraw_hash_v3(
+        &parse_felt(&chain_id, "chain_id")?,
+        &parse_felt(&vault_address, "vault_address")?,
+        &parse_felt(&vault_id, "vault_id")?,
+        &parse_felt(&token, "token")?,
+        &parse_felt(&recipient, "recipient")?,
+        parse_u256(&amount, "amount")?,
+        parse_u256(&min_received, "min_received")?,
+        parse_u64(&nonce, "nonce")?,
+        parse_u64(&expiry, "expiry")?,
+    )))
+}
+
+/// Quantum Vault v2 rotate hash (docs/SPEC-V2.md section 8).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn vault_rotate_hash_v3(
+    chain_id: JsNum,
+    vault_address: JsNum,
+    vault_id: JsNum,
+    new_pub_seed: JsNum,
+    new_root: JsNum,
+    new_h: u32,
+    nonce: JsNum,
+    expiry: JsNum,
+) -> Result<String, JsError> {
+    Ok(hex(&crate::msg::vault_rotate_hash_v3(
+        &parse_felt(&chain_id, "chain_id")?,
+        &parse_felt(&vault_address, "vault_address")?,
+        &parse_felt(&vault_id, "vault_id")?,
+        &parse_felt(&new_pub_seed, "new_pub_seed")?,
+        &parse_felt(&new_root, "new_root")?,
+        new_h,
+        parse_u64(&nonce, "nonce")?,
+        parse_u64(&expiry, "expiry")?,
+    )))
+}
+
 /// Spec section 9, account transaction hash.
 #[wasm_bindgen]
 pub fn account_tx_hash(

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { NETWORKS, type NetId } from "@/config";
+import { NETWORKS, type Gen, type NetId } from "@/config";
 import { contractUrl } from "@/lib/rpc";
 import { href } from "@/lib/route";
-import { useSettings } from "@/lib/settings";
+import { genOfContract, tokensAt, useSettings, vaultAt } from "@/lib/settings";
 import { formatUnits, isAddress, parseUnits, shortAddr } from "@/lib/units";
-import { NO_RECORD, adoptTree, knowsTree, loadVault, locateVault, signRotation, signWithdrawal, type VaultState } from "@/lib/vault/chain";
+import { NO_RECORD, accountOf, adoptTree, knowsTree, loadStake, loadVault, locateVault, quoteFor, signRotation, signWithdrawal, type Stake, type VaultState } from "@/lib/vault/chain";
+import { minReceived } from "@/lib/vault/gen";
 import { dropSealed, forgetVault, saveVault, useVaults, type VaultRecord } from "@/lib/vault/registry";
 import { holdTree, lockTree, treeKey, useSession, type Unlocked } from "@/lib/vault/session";
 import { downloadBackup, type Backup } from "@/lib/wots/backup";
@@ -13,13 +14,16 @@ import { RARE_SIZES, SIZES, restoreTree, sizesFrom, type RestoreStep } from "@/l
 import type { ConnectedWallet } from "@/lib/wallet";
 import { CoinFor } from "@/ui/Coin";
 import { DepositForm } from "@/ui/DepositForm";
+import { FeeLine } from "@/ui/FeeLine";
 import { ArrowRight, ArrowUpRight } from "@/ui/Icons";
 import { LiveMark } from "@/ui/Mark";
+import { MovePanel } from "@/ui/MovePanel";
 import { PhraseSource } from "@/ui/PhraseSource";
+import { StakePanel } from "@/ui/StakePanel";
 import { KeyMeter, StatusLine, field, useSend } from "@/ui/parts";
 
 const same = (a: string, b: string) => BigInt(a) === BigInt(b);
-type Action = "deposit" | "withdraw" | "rotate" | "backup" | null;
+type Action = "deposit" | "withdraw" | "rotate" | "stake" | "move" | "backup" | null;
 
 function Progress({ step }: { step: RestoreStep | null }) {
   if (!step) return null;
@@ -33,10 +37,13 @@ function Progress({ step }: { step: RestoreStep | null }) {
   );
 }
 
-/** Rebuilds the vault's current key tree from the phrase and checks that the phrase really is this vault's. */
-async function unlockVault(net: NetId, rec: VaultRecord, mnemonic: string, onStep: (s: RestoreStep | null) => void): Promise<Unlocked> {
+/**
+ * Rebuilds the vault's current key tree from the phrase, under the key path of the vault's own
+ * contract generation, and checks that the phrase really is this vault's.
+ */
+async function unlockVault(net: NetId, gen: Gen, rec: VaultRecord, mnemonic: string, onStep: (s: RestoreStep | null) => void): Promise<Unlocked> {
   try {
-    const r = await restoreTree(mnemonic, 0, locateVault(net), onStep, sizesFrom(rec.first?.h));
+    const r = await restoreTree(mnemonic, accountOf(gen), locateVault(net, gen), onStep, sizesFrom(rec.first?.h));
     if (!same(r.first.keyId, rec.id)) {
       await wots.close(r.tree.sid);
       throw new Error("That phrase belongs to a different vault.");
@@ -47,9 +54,11 @@ async function unlockVault(net: NetId, rec: VaultRecord, mnemonic: string, onSte
   }
 }
 
-function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetId; wallet: ConnectedWallet | null; unlocked: Unlocked | null }) {
-  const tokens = NETWORKS[net].tokens;
+function VaultCard({ rec, net, gen, wallet, unlocked }: { rec: VaultRecord; net: NetId; gen: Gen; wallet: ConnectedWallet | null; unlocked: Unlocked | null }) {
+  const tokens = tokensAt(net, gen);
+  const canMove = gen === 1 && Boolean(vaultAt(net, 2));
   const [state, setState] = useState<VaultState | null>(null);
+  const [stake, setStake] = useState<Stake | null>(null);
   const [failed, setFailed] = useState(false);
   const [action, setAction] = useState<Action>(null);
   const [step, setStep] = useState<RestoreStep | null>(null);
@@ -62,12 +71,15 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
 
   const refresh = useCallback(async () => {
     try {
-      setState(await loadVault(net, rec.id));
+      const next = await loadVault(net, gen, rec.id);
+      setState(next);
       setFailed(false);
+      // The connected wallet's stake on this vault decides the fee it pays.
+      setStake(gen === 2 && next.exists && next.v2?.wots.token && wallet ? await loadStake(net, rec.id, wallet.address).catch(() => null) : null);
     } catch {
       setFailed(true);
     }
-  }, [net, rec.id]);
+  }, [net, gen, rec.id, wallet]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -88,9 +100,18 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
   // restore on a new device. Withdrawals wait for a rotation then.
   const stranger = Boolean(exists && unlocked && !knowsTree(unlocked.tree.keyId));
   const stale = Boolean(exists && unlocked && !same(unlocked.tree.root, state!.root));
+  // What the typed withdrawal would pay on Vault v2, from the contract's numbers read with the vault.
+  const typed = amount ? parseUnits(amount, token.decimals) : null;
+  const discount = stake?.discountBps ?? 0;
+  let quote: ReturnType<typeof quoteFor> = null;
+  try {
+    quote = state?.v2 && typed && typed <= (state.balances[ti] ?? 0n) ? quoteFor(state, ti, typed, discount) : null;
+  } catch {
+    quote = null;
+  }
 
   const unlock = async (m: string, b: Backup | null) => {
-    const u = await unlockVault(net, rec, m, setStep);
+    const u = await unlockVault(net, gen, rec, m, setStep);
     holdTree(net, rec.id, u);
     if (b && !rec.sealed) saveVault({ ...rec, sealed: b });
   };
@@ -106,7 +127,7 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
       if (!isAddress(to)) throw new Error("Enter a Starknet address for the recipient.");
       if (!wallet) throw new Error("Connect a wallet first. It pays the network fee.");
       setNote({ kind: "busy", text: "Signing in your browser" });
-      const signed = await signWithdrawal(net, unlocked.tree, rec.id, token, to, value);
+      const signed = await signWithdrawal(net, gen, unlocked.tree, rec.id, token, to, value, gen === 2 ? wallet.address : null);
       setLast({ leaf: signed.leaf, felts: signed.felts });
       await send(`Withdraw ${amount} ${token.symbol}`, wallet, signed.calls);
       setAmount("");
@@ -119,12 +140,13 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
   const rotate = async (m: string) => {
     try {
       if (!wallet) throw new Error("Connect a wallet first. It pays the network fee.");
-      const now = await unlockVault(net, rec, m, setStep);
+      const now = await unlockVault(net, gen, rec, m, setStep);
       setNote({ kind: "busy", text: "Building the next key tree" });
-      const next = await wots.open(m, 0, now.index + 1, now.tree.h, (progress) => setStep({ h: now.tree.h, index: now.index + 1, progress }));
+      // The next tree comes from the same key path as the vault's contract, never from the other one.
+      const next = await wots.open(m, accountOf(gen), now.index + 1, now.tree.h, (progress) => setStep({ h: now.tree.h, index: now.index + 1, progress }));
       setStep(null);
       setNote({ kind: "busy", text: "Signing the rotation in your browser" });
-      const calls = await signRotation(net, now.tree, rec.id, next);
+      const calls = await signRotation(net, gen, now.tree, rec.id, next);
       await send("Rotate keys", wallet, calls);
       // The new tree was derived here and has signed nothing yet.
       adoptTree(next.keyId);
@@ -159,6 +181,11 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
           <span className="mono text-[13px] text-ink" title={rec.id}>
             Vault {shortAddr(rec.id, 8, 6)}
           </span>
+          {vaultAt(net, 2) ? (
+            <span data-vault-gen={gen} className="pin pin-dark border border-line-2" title={gen === 2 ? "On the Vault v2 contract" : "On the first vault contract"}>
+              v{gen}
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span data-vault-status className={exists ? "pin" : "pin pin-dark border border-line-2"}>{state ? (exists ? "Open" : "Not opened yet") : failed ? "No answer" : "Reading"}</span>
@@ -172,9 +199,9 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
         </div>
       </header>
 
-      <dl className="grid grid-cols-3 border-t border-line">
+      <dl className={`grid border-t border-line ${tokens.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
         {tokens.map((t, i) => (
-          <div key={t.address} data-balance={t.symbol} className={`min-w-0 px-4 py-5 md:px-6 ${i ? "border-l border-line" : ""}`}>
+          <div key={t.address} data-balance={t.symbol} className={`min-w-0 px-4 py-5 md:px-6 ${tokens.length === 4 ? `${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}` : i ? "border-l border-line" : ""}`}>
             <dt className="label flex items-center gap-2">
               <CoinFor of={t.symbol} size={16} />
               {t.symbol}
@@ -194,12 +221,14 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
         {tab("deposit", "Deposit")}
         {tab("withdraw", "Withdraw", exists)}
         {tab("rotate", "Rotate keys", exists)}
+        {gen === 2 ? tab("stake", "Stake $WOTS", exists) : null}
+        {canMove ? tab("move", "Move to v2", exists && state!.balances.some((b) => b > 0n)) : null}
         {tab("backup", "Backup")}
       </div>
 
       {action ? (
         <div data-action-panel={action} className="border-t border-line px-5 py-5 md:px-6 md:py-6">
-          {action === "deposit" ? <DepositForm net={net} wallet={wallet} vaultId={rec.id} first={rec.first} state={state} onDone={refresh} /> : null}
+          {action === "deposit" ? <DepositForm net={net} gen={gen} wallet={wallet} vaultId={rec.id} first={rec.first} state={state} onDone={refresh} /> : null}
 
           {action === "withdraw" ? (
             !unlocked || stale ? (
@@ -241,6 +270,7 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
                   </button>
                   <span className="mono text-[11.5px] text-ink-3">{state ? `${state.withdrawalsLeft} withdrawals left on this tree` : ""}</span>
                 </div>
+                {gen === 2 && state?.v2 ? <FeeLine token={token} state={state} index={ti} amount={typed} quote={quote} min={quote && typed ? minReceived(quote, typed, Boolean(state.v2.yields[ti])) : null} discountBps={discount} /> : null}
                 {!wallet ? <p className="mt-3 text-[12.5px] text-ink-3">Connect a wallet first. It pays the network fee.</p> : null}
                 {last ? <p data-last-sig data-leaf={last.leaf} className="mono mt-3 text-[11.5px] text-ink-3">Signed with one-time key {last.leaf}, {last.felts} field elements.</p> : null}
               </div>
@@ -258,6 +288,10 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
               <Progress step={step} />
             </div>
           ) : null}
+
+          {action === "stake" && state ? <StakePanel net={net} vaultId={rec.id} wallet={wallet} state={state} stake={stake} onDone={refresh} /> : null}
+
+          {action === "move" && state ? <MovePanel net={net} rec={rec} wallet={wallet} state={state} onDone={refresh} /> : null}
 
           {action === "backup" ? (
             <div className="space-y-4 text-[13.5px] text-ink-2">
@@ -296,30 +330,37 @@ function VaultCard({ rec, net, wallet, unlocked }: { rec: VaultRecord; net: NetI
             </div>
           ) : null}
 
-          {action !== "deposit" ? <StatusLine note={note} net={net} /> : null}
+          {action !== "deposit" && action !== "stake" && action !== "move" ? <StatusLine note={note} net={net} /> : null}
         </div>
       ) : null}
     </article>
   );
 }
 
-function AddVault({ net, vault, onAdded }: { net: NetId; vault: string; onAdded: () => void }) {
+function AddVault({ net, onAdded }: { net: NetId; onAdded: () => void }) {
   const [step, setStep] = useState<RestoreStep | null>(null);
   const [miss, setMiss] = useState(false);
   const find = async (m: string, b: Backup | null) => {
     setMiss(false);
     try {
-      let r = await restoreTree(m, 0, locateVault(net), setStep, SIZES);
-      if (!r.found && !knowsTree(r.tree.keyId)) {
-        await wots.close(r.tree.sid);
-        r = await restoreTree(m, 0, locateVault(net), setStep, RARE_SIZES);
+      // The phrase may have opened a vault on either contract. Each is searched under its own key path.
+      const gens = ([2, 1] as Gen[]).filter((g) => vaultAt(net, g));
+      let any = false;
+      for (const g of gens) {
+        let r = await restoreTree(m, accountOf(g), locateVault(net, g), setStep, SIZES);
+        if (!r.found && !knowsTree(r.tree.keyId)) {
+          await wots.close(r.tree.sid);
+          r = await restoreTree(m, accountOf(g), locateVault(net, g), setStep, RARE_SIZES);
+        }
+        if (!r.found && !knowsTree(r.tree.keyId)) {
+          await wots.close(r.tree.sid);
+          continue;
+        }
+        any = true;
+        saveVault({ net, contract: vaultAt(net, g)!, id: r.first.keyId, created: new Date().toISOString(), first: { pubSeed: r.first.pubSeed, root: r.first.root, h: r.first.h }, sealed: b });
+        holdTree(net, r.first.keyId, { tree: r.tree, index: r.index });
       }
-      if (!r.found && !knowsTree(r.tree.keyId)) {
-        await wots.close(r.tree.sid);
-        return setMiss(true);
-      }
-      saveVault({ net, contract: vault, id: r.first.keyId, created: new Date().toISOString(), first: { pubSeed: r.first.pubSeed, root: r.first.root, h: r.first.h }, sealed: b });
-      holdTree(net, r.first.keyId, { tree: r.tree, index: r.index });
+      if (!any) return setMiss(true);
       onAdded();
     } finally {
       setStep(null);
@@ -335,12 +376,18 @@ function AddVault({ net, vault, onAdded }: { net: NetId; vault: string; onAdded:
 }
 
 export function MyVaults() {
-  const { net, vault } = useSettings();
+  const { net, vault, vault2 } = useSettings();
   const session = useSession();
   const wallet = session.walletNet === net ? session.wallet : null;
   const all = useVaults();
   const [adding, setAdding] = useState(false);
-  const mine = all?.filter((v) => v.net === net && same(v.contract, vault)) ?? null;
+  // Vaults of both contracts in use, Vault v2 first. A record of any other contract is not shown.
+  const mine =
+    all
+      ?.filter((v) => v.net === net)
+      .map((rec) => ({ rec, gen: genOfContract(net, rec.contract) }))
+      .filter((x): x is { rec: VaultRecord; gen: Gen } => x.gen !== null)
+      .sort((a, b) => b.gen - a.gen) ?? null;
 
   return (
     <div data-my-vaults>
@@ -361,7 +408,7 @@ export function MyVaults() {
             </div>
           </div>
         ) : (
-          mine.map((rec) => <VaultCard key={`${net}:${rec.contract}:${rec.id}`} rec={rec} net={net} wallet={wallet} unlocked={session.trees[treeKey(net, rec.id)] ?? null} />)
+          mine.map(({ rec, gen }) => <VaultCard key={`${net}:${rec.contract}:${rec.id}`} rec={rec} net={net} gen={gen} wallet={wallet} unlocked={session.trees[treeKey(net, rec.id)] ?? null} />)
         )}
       </div>
 
@@ -375,7 +422,7 @@ export function MyVaults() {
               </button>
             </div>
             <p className="mb-5 mt-2 max-w-[62ch] text-[13.5px] text-ink-2">The vault is found from the phrase alone. There is no tree size to pick.</p>
-            <AddVault net={net} vault={vault} onAdded={() => setAdding(false)} />
+            <AddVault net={net} onAdded={() => setAdding(false)} />
           </div>
         ) : mine && mine.length > 0 ? (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -394,6 +441,14 @@ export function MyVaults() {
         <a href={contractUrl(net, vault)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
           the contract <ArrowUpRight size={11} />
         </a>{" "}
+        {vault2 ? (
+          <>
+            and{" "}
+            <a href={contractUrl(net, vault2)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+              the Vault v2 contract <ArrowUpRight size={11} />
+            </a>{" "}
+          </>
+        ) : null}
         on {NETWORKS[net].name}.
       </p>
     </div>

@@ -144,4 +144,32 @@ throws(() => wots.keygen("0x1", "0x2", 21), "height too large");
 throws(() => wots.vault_withdraw_hash("0x1", "0x1", "0x1", "0x1", "0x1", 1n, 2n ** 64n, 1n), "nonce above u64");
 throws(() => wots.vault_withdraw_hash("0x1", "0x1", "0x1", "0x1", "0x1", 1n, 1n, 2n ** 64n), "expiry above u64");
 
+// ---- Quantum Vault v2: its own key path and its own messages (docs/SPEC-V2.md) ----
+ok(wots.vault_v2_account() === 0x80000002, "the v2 vault key path is account 0x80000002");
+{
+  const phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art";
+  const seen = new Set();
+  for (let t = 0; t < 24; t++) { const k = wots.derive_keys(phrase, 0, t); seen.add(k.sk_seed); seen.add(k.pub_seed); }
+  let shared = 0;
+  for (let t = 0; t < 24; t++) { const k = wots.derive_keys(phrase, wots.vault_v2_account(), t); if (seen.has(k.sk_seed) || seen.has(k.pub_seed)) shared++; }
+  ok(shared === 0, "no seed of 24 v2 trees equals a seed of 24 v1 trees for the same words");
+}
+ok(
+  BigInt(wots.vault_withdraw_hash_v3("0x534e5f4d41494e", "0x1111", "0x2222", "0x3333", "0x4444", 1000000000000000000n, 997500000000000000n, 7n, 1800000000n)) === 0x7a9f862187ff8135f8d0f3892fe1fdea16c050412b96ec4f578e3c474ff0b0en,
+  "v2 withdraw hash known answer",
+);
+ok(
+  BigInt(wots.vault_rotate_hash_v3("0x534e5f4d41494e", "0x1111", "0x2222", "0x5555", "0x6666", 6, 7n, 1800000000n)) === 0x7bf74fe800e87c752c3ce9b9adbd5b0989e090144b492ba6a5043cbe736db84n,
+  "v2 rotate hash known answer",
+);
+ok(
+  BigInt(wots.vault_withdraw_hash_v3("0x1", "0x1", "0x1", "0x1", "0x1", 5n, 4n, 1n, 1n)) !== BigInt(wots.vault_withdraw_hash("0x1", "0x1", "0x1", "0x1", "0x1", 5n, 1n, 1n)),
+  "a v2 withdraw message differs from the v1 message with the same fields",
+);
+ok(
+  BigInt(wots.vault_withdraw_hash_v3("0x1", "0x1", "0x1", "0x1", "0x1", 5n, 4n, 1n, 1n)) !== BigInt(wots.vault_withdraw_hash_v3("0x1", "0x1", "0x1", "0x1", "0x1", 5n, 3n, 1n, 1n)),
+  "min_received is part of the signed message",
+);
+throws(() => wots.vault_withdraw_hash_v3("0x1", "0x1", "0x1", "0x1", "0x1", 1n, 2n ** 256n, 1n, 1n), "min_received above u256");
+
 console.log(`wasm smoke test passed, ${checks} checks`);

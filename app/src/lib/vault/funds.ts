@@ -1,7 +1,7 @@
 // What the connected wallet holds, read once for every part of the page that shows it. One timer per
 // wallet, however many readers.
-import { useEffect, useSyncExternalStore } from "react";
-import type { NetId } from "@/config";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { NetId, Token } from "@/config";
 import { walletBalances } from "@/lib/vault/chain";
 
 export type Held = (bigint | null)[];
@@ -76,6 +76,29 @@ export function useFunds(net: NetId | null, address: string | null, fast = false
     () => (key ? (entries.get(key)?.held ?? null) : null),
     () => null,
   );
+}
+
+/**
+ * The wallet's balance of one token outside the network's base list (xSTRK, $WOTS), or null while
+ * unknown. `tick` reads it again when it changes, for example after a transaction.
+ */
+export function useTokenBalance(net: NetId, address: string | null, token: Token | null, tick = 0): bigint | null {
+  const [v, setV] = useState<bigint | null>(null);
+  const key = address && token ? `${net}:${address}:${token.address}` : null;
+  useEffect(() => {
+    setV(null);
+    if (!address || !token) return;
+    let live = true;
+    const ask = () => void walletBalances(net, address, [token]).then((r) => live && r[0] !== null && setV(r[0]));
+    ask();
+    const timer = setInterval(() => document.visibilityState === "visible" && ask(), 12000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, tick]);
+  return v;
 }
 
 export const isEmpty = (held: Held | null): boolean | null => (held === null ? null : held.every((v) => v === 0n) ? true : held.some((v) => v !== null && v > 0n) ? false : null);

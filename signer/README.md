@@ -12,9 +12,11 @@ and the Cairo contracts in `../src` verify what this crate signs.
 |---|---|
 | `generate_mnemonic`, `validate_mnemonic` | a new 24 word recovery phrase from the system's randomness, and a check of one |
 | `derive_keys` | the seeds of one key tree of a phrase (spec section 8) |
+| `vault_v2_account` | the key path of Vault v2 trees, `0x80000002`. Trees of the first vault use account `0`, so the two contracts never share a one-time key |
 | `keygen`, `keygen_leaves`, `tree_from_leaves` | the key tree: its root, its id and the node cache |
 | `sign`, `verify` | a one-time signature with one leaf of the tree, and its check |
-| `vault_withdraw_hash`, `vault_rotate_hash` | the two messages a vault accepts (spec section 9) |
+| `vault_withdraw_hash`, `vault_rotate_hash` | the two messages the first vault accepts (spec section 9) |
+| `vault_withdraw_hash_v3`, `vault_rotate_hash_v3` | the two messages Vault v2 accepts (`../docs/SPEC-V2.md` section 8). The withdrawal also signs the least amount it must pay out |
 | `account_tx_hash`, `account_msg_hash` | the two messages an account accepts |
 | `key_id`, `root_from_nodes`, `signature_length` | small helpers |
 
@@ -30,9 +32,9 @@ Nothing in it talks to a network. The only import it takes from the browser is r
 `build.sh` needs `rustup`, `curl` and a shell. It prints the SHA-256 of every output file, and with
 `--check` it compares them with `pkg/SHA256SUMS`, the hashes of the committed build:
 
-    b68d419a9c66bd15973d48834d9e023470502a1546c1c415c99f3372d82eaa67  wots_bg.wasm
-    29c28a4c05be1615762c87a989ec223656027f6e064faf655c26751aab30b7c8  wots.js
-    2b06d4d54af4e50b250cf8c5477ba9f307eb07ffdf765d6a88d0ef1fa30cd4b1  wots.nomodules.js
+    ce7054024ad18f34c49c2252837b923ee6d768570a6ef140dde46c4fc1ecd214  wots_bg.wasm
+    8e49f060b1832919e29a2770ea7d7c1ed0c0296501725a4750df4e12c45f28c4  wots.js
+    b1f87470c363e11d11b42d37165b5df33fdf248e3b706a9dbe2ea8861a1e0ffb  wots.nomodules.js
 
 The first line is the module itself. The other two are the JavaScript bindings that wasm-bindgen
 writes for it, once as an ES module and once as a plain script.
@@ -71,6 +73,11 @@ bindings and page code you can read in full, use the self-hosted app in `../app`
 
 `cargo run --release --bin gen_vectors` writes the test vectors in `../tests/vectors`, which the
 Cairo tests read. The signer and the verifier are therefore checked against the same data.
+
+`tests/keypath.rs` holds the tests of the two key paths: the same phrase gives different trees for
+the first vault and for Vault v2, no tree of one path appears in the other, and a signature over a
+message of one contract never verifies as a message of the other. `tests/vectors_v3` holds known
+answers for the two Vault v2 messages, which `../vault-v2/tests/test_vectors.cairo` reads too.
 
 ## License
 

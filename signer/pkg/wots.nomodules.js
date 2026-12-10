@@ -304,6 +304,49 @@ let wasm_bindgen = (function(exports) {
     exports.vault_rotate_hash = vault_rotate_hash;
 
     /**
+     * Quantum Vault v2 rotate hash (docs/SPEC-V2.md section 8).
+     * @param {Num} chain_id
+     * @param {Num} vault_address
+     * @param {Num} vault_id
+     * @param {Num} new_pub_seed
+     * @param {Num} new_root
+     * @param {number} new_h
+     * @param {Num} nonce
+     * @param {Num} expiry
+     * @returns {string}
+     */
+    function vault_rotate_hash_v3(chain_id, vault_address, vault_id, new_pub_seed, new_root, new_h, nonce, expiry) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.vault_rotate_hash_v3(chain_id, vault_address, vault_id, new_pub_seed, new_root, new_h, nonce, expiry);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.vault_rotate_hash_v3 = vault_rotate_hash_v3;
+
+    /**
+     * The `account` number of Quantum Vault v2 key trees. Pass it to
+     * `derive_keys`. v1 vault trees use account 0, and the two must never mix.
+     * @returns {number}
+     */
+    function vault_v2_account() {
+        const ret = wasm.vault_v2_account();
+        return ret >>> 0;
+    }
+    exports.vault_v2_account = vault_v2_account;
+
+    /**
      * Spec section 9, vault withdraw hash (V2). `amount` is a u256, `nonce` a
      * u64, `expiry` a u64 unix time in seconds and the last argument.
      * @param {Num} chain_id
@@ -335,6 +378,40 @@ let wasm_bindgen = (function(exports) {
         }
     }
     exports.vault_withdraw_hash = vault_withdraw_hash;
+
+    /**
+     * Quantum Vault v2 withdraw hash (docs/SPEC-V2.md section 8). `amount` and
+     * `min_received` are u256, `nonce` and `expiry` u64.
+     * @param {Num} chain_id
+     * @param {Num} vault_address
+     * @param {Num} vault_id
+     * @param {Num} token
+     * @param {Num} recipient
+     * @param {Num} amount
+     * @param {Num} min_received
+     * @param {Num} nonce
+     * @param {Num} expiry
+     * @returns {string}
+     */
+    function vault_withdraw_hash_v3(chain_id, vault_address, vault_id, token, recipient, amount, min_received, nonce, expiry) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.vault_withdraw_hash_v3(chain_id, vault_address, vault_id, token, recipient, amount, min_received, nonce, expiry);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.vault_withdraw_hash_v3 = vault_withdraw_hash_v3;
 
     /**
      * Verify a serialized signature against `(pub_seed, root, h)`.

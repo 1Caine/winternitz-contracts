@@ -11,6 +11,7 @@ can be rebuilt and compared with what is deployed and what the site serves.
 | `app/` | a self-hosted vault app: create, deposit, withdraw, restore and rotate, with no backend | `cd app && npm ci && npm run dev`, against any Starknet node |
 | `emergency-exit/` | one offline HTML file that turns the 24 words into a signed withdrawal any Starknet account can send | `node emergency-exit/build.mjs --check` rebuilds the file and compares it with the committed one |
 | `docs/SPEC.md` | the specification of the signature scheme, the seed derivation and the signed messages | |
+| `vault-v2/`, `docs/SPEC-V2.md` | `QuantumVaultV2`, a second vault next to the first one: xSTRK, capped fees and lower fees for staked $WOTS. Built and tested, not deployed yet, see `vault-v2/README.md` | `cd vault-v2 && snforge test && python3 scripts/class_hashes.py` |
 
 The workflow in `.github/workflows/verify.yml` runs all of these checks on a clean machine on every
 change and once a day, including the comparison with the live site.

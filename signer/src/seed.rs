@@ -65,6 +65,19 @@ pub fn master_from_seed(seed: &[u8; 64]) -> Felt {
     hn(&[short_string("WOTS_SEED_V1"), c0, c1, c2])
 }
 
+/// The `account` under which every key tree of a Quantum Vault **v1** vault is derived.
+pub const VAULT_V1_ACCOUNT: u32 = 0;
+
+/// The `account` under which every key tree of a Quantum Vault **v2** vault is derived
+/// (docs/SPEC-V2.md section 3).
+///
+/// A one-time key that signs two different messages is broken, and a v1 message is never
+/// equal to a v2 message. So the two contracts must never share a tree. Deriving the v2
+/// trees under their own account gives the same 24 words two disjoint families of trees:
+/// `sk_seed` hashes the account, so no `(VAULT_V1_ACCOUNT, tree)` equals any
+/// `(VAULT_V2_ACCOUNT, tree)`. The high bit keeps the value clear of small account numbers.
+pub const VAULT_V2_ACCOUNT: u32 = 0x8000_0002;
+
 /// `sk_seed(account, tree) = Hn('WOTS_SK_V1', master, account, tree)`.
 pub fn sk_seed(master: &Felt, account: u32, tree: u32) -> Felt {
     hn(&[short_string("WOTS_SK_V1"), *master, Felt::from(account), Felt::from(tree)])

@@ -1,0 +1,24 @@
+# The v1 sources as a library.
+#
+# The root package builds only a starknet-contract target, and Scarb does not
+# let another package depend on a package without a `lib` target. This
+# manifest adds that target over the SAME source files: `src` here is a
+# symbolic link to `../../src`. Nothing is copied, so v2 verifies signatures
+# with the code the deployed v1 vault was built from, and the root manifest
+# stays untouched.
+[package]
+name = "winternitz"
+version = "0.1.0"
+edition = "2024_07"
+license = "MIT"
+
+[dependencies]
+starknet = "2.22.0"
+openzeppelin_security = "4.0.1"
+openzeppelin_interfaces = "2.1.0"
+
+[lib]
+
+[[target.starknet-contract]]
+sierra = true
+casm = true

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NETWORKS, SOURCE_URL, type NetId } from "@/config";
 import { contractUrl, probe, read } from "@/lib/rpc";
-import { isRpcUrl, setNet, setRpcs, setVault, useSettings } from "@/lib/settings";
+import { isRpcUrl, setNet, setRpcs, setVault, setVault2, useSettings } from "@/lib/settings";
 import { isAddress } from "@/lib/units";
 import { SIGNER_WASM_SHA256 } from "@/signer/hash";
 import { ArrowUpRight } from "@/ui/Icons";
@@ -141,6 +141,10 @@ function VaultContract() {
       // The address must answer like a vault before it replaces the published one.
       await read(net, a, "is_paused");
       await read(net, a, "get_token_info", [NETWORKS[net].tokens[0].address]);
+      // A Vault v2 contract answers the same two views. It has its own field and its own key path,
+      // so it is never accepted here.
+      const isV2 = await read(net, a, "v1_vault").then(() => true).catch(() => false);
+      if (isV2) return setError("That address is a Vault v2 contract. Enter it under Vault v2 contract below. Nothing was changed.");
       setVault(net, a);
     } catch {
       setError(`No vault contract answered at that address on ${NETWORKS[net].name}. Nothing was changed.`);
@@ -183,6 +187,88 @@ function VaultContract() {
           {customVault ? (
             <button type="button" data-vault-reset className="link text-[13px]" onClick={() => setVault(net, null)}>
               Go back to the published contract
+            </button>
+          ) : null}
+        </div>
+      </details>
+    </section>
+  );
+}
+
+/** The second contract. Until its address is published in this app, a person can type it in here. */
+function Vault2Contract() {
+  const { net, vault, vault2, customVault2 } = useSettings();
+  const published = NETWORKS[net].vault2;
+  const [text, setText] = useState(customVault2 && vault2 ? vault2 : "");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setText(customVault2 && vault2 ? vault2 : "");
+    setError(null);
+  }, [net, vault2, customVault2]);
+
+  const save = async () => {
+    setError(null);
+    const a = text.trim();
+    if (!isAddress(a)) return setError("Enter a Starknet contract address, starting with 0x.");
+    if (BigInt(a) === BigInt(vault)) return setError("That is the first vault contract. Vault v2 is a different contract. Nothing was changed.");
+    setBusy(true);
+    try {
+      // Only Vault v2 has these two views. The second names the first vault contract it was built
+      // next to, which must be the one this app uses, or the two would not belong together.
+      await read(net, a, "get_fees");
+      const v1 = (await read(net, a, "v1_vault"))[0];
+      if (BigInt(v1) !== BigInt(vault)) return setError("That Vault v2 contract belongs to a different first vault contract than the one in use above. Nothing was changed.");
+      setVault2(net, a);
+    } catch {
+      setError(`No Vault v2 contract answered at that address on ${NETWORKS[net].name}. Nothing was changed.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section data-settings="vault2" className="frame px-5 py-5 md:px-6 md:py-6">
+      <h2 className="text-[19px]">Vault v2 contract</h2>
+      <p className="mt-2 max-w-[66ch] text-[13.5px] text-ink-2">
+        Vault v2 is a second contract next to the first one. It also holds xSTRK and charges the fees it publishes on chain. Its vaults come from the same 24 words under a separate key path, so a key tree of one contract never signs for the other.{" "}
+        {vault2 ? "New vaults are opened on it, and vaults on the first contract keep working and can be moved over from My Vaults." : `No Vault v2 address is set for ${NETWORKS[net].name}, so the app works with the first contract only.`}
+      </p>
+      <dl className="mt-5 grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-[150px_minmax(0,1fr)]">
+        <dt className="label pt-1">In use</dt>
+        <dd className="min-w-0">
+          {vault2 ? (
+            <>
+              <a data-vault2-in-use={vault2} href={contractUrl(net, vault2)} target="_blank" rel="noreferrer" className="link mono break-all text-[12.5px]">
+                {vault2}
+              </a>
+              <span className={`ml-3 ${customVault2 ? "pin pin-dark border border-coral/60" : "pin"}`}>{customVault2 ? "Set here" : "Published"}</span>
+            </>
+          ) : (
+            <span data-vault2-in-use="" className="text-ink-2">None</span>
+          )}
+        </dd>
+      </dl>
+      <details className="mt-5 border-t border-line pt-4" open={customVault2}>
+        <summary className="mono cursor-pointer text-[11px] uppercase tracking-[0.08em] text-ink-3">{published ? "Advanced: use another Vault v2 contract" : "Set the Vault v2 contract address"}</summary>
+        <p className="mt-3 max-w-[66ch] text-[12.5px] text-ink-3">Take the address from a source you trust, and compare all of it. The app checks that a Vault v2 contract answers there and that it was built next to the first vault contract in use.</p>
+        <label className="label mt-4 block" htmlFor="vault2-address">
+          Contract address
+        </label>
+        <input id="vault2-address" data-bare data-vault2-input placeholder="0x" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${field} mono mt-2 md:text-[13px]`} value={text} onChange={(e) => setText(e.target.value)} />
+        {error ? (
+          <p role="alert" className="mt-3 text-[13px] text-coral-2">
+            {error}
+          </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="button" data-vault2-save className="btn btn-ghost" disabled={busy || !text.trim()} onClick={save}>
+            {busy ? <Spinner /> : null}
+            Check and use this contract
+          </button>
+          {customVault2 ? (
+            <button type="button" data-vault2-reset className="link text-[13px]" onClick={() => setVault2(net, null)}>
+              {published ? "Go back to the published contract" : "Stop using Vault v2 in this app"}
             </button>
           ) : null}
         </div>
@@ -243,6 +329,7 @@ export function Settings() {
       </section>
       <Nodes />
       <VaultContract />
+      <Vault2Contract />
       <Signer />
       <section data-settings="about" className="frame frame-plain px-5 py-5 md:px-6 md:py-6">
         <h2 className="text-[19px]">About this build</h2>

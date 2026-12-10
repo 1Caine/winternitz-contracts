@@ -1,6 +1,9 @@
 // Promise wrapper around the signing worker, plus the local record that keeps one-time keys one-time.
 
-export type KeyTree = { sid: string; pubSeed: string; root: string; keyId: string; h: number };
+import { assertTreeFor, type Gen } from "../vault/gen";
+
+/** `account` is the key path the tree was derived under. It decides which contract the tree may sign for. */
+export type KeyTree = { sid: string; account: number; pubSeed: string; root: string; keyId: string; h: number };
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -39,6 +42,8 @@ export const wots = {
   close: (sid: string) => call<boolean>("close", { sid }),
   withdrawHash: (a: { chainId: string; vault: string; vaultId: string; token: string; recipient: string; amount: string; nonce: string; expiry: string }) => call<string>("withdrawHash", a),
   rotateHash: (a: { chainId: string; vault: string; vaultId: string; newPubSeed: string; newRoot: string; newH: number; nonce: string; expiry: string }) => call<string>("rotateHash", a),
+  withdrawHashV3: (a: { chainId: string; vault: string; vaultId: string; token: string; recipient: string; amount: string; minReceived: string; nonce: string; expiry: string }) => call<string>("withdrawHashV3", a),
+  rotateHashV3: (a: { chainId: string; vault: string; vaultId: string; newPubSeed: string; newRoot: string; newH: number; nonce: string; expiry: string }) => call<string>("rotateHashV3", a),
 };
 
 // A one-time key must never sign two different messages. The chain counter only moves when a
@@ -65,14 +70,19 @@ export function pickLeaf(keyId: string, chainNext: number, msgHash: string, last
   throw new Error("This key tree has no unused one-time keys left. Rotate to a new tree.");
 }
 
-export async function signOnce(tree: KeyTree, leaf: number, msgHash: string): Promise<string[]> {
+/**
+ * `gen` is the contract generation the message is for. The tree's key path is checked twice, here and
+ * inside the worker that holds the keys, before the one-time key is marked as used.
+ */
+export async function signOnce(tree: KeyTree, leaf: number, msgHash: string, gen: Gen): Promise<string[]> {
+  assertTreeFor(gen, tree);
   const used = readUsed(tree.keyId);
   const prior = used[String(leaf)];
   if (prior && !same(prior, msgHash)) throw new Error(`One-time key ${leaf} has already signed a different message.`);
   // Recorded before signing, so a crash can only waste a key, never reuse one.
   used[String(leaf)] = msgHash;
   localStorage.setItem(usedKey(tree.keyId), JSON.stringify(used));
-  return call<string[]>("sign", { sid: tree.sid, leaf, msgHash });
+  return call<string[]>("sign", { sid: tree.sid, leaf, msgHash, gen });
 }
 
 // A signed vault message carries an expiry time. If the same request is made again while the earlier

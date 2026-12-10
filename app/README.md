@@ -43,7 +43,18 @@ Open **Settings** in the app. Under **Starknet nodes**, put one JSON-RPC address
 
 Any public Starknet JSON-RPC endpoint works if it accepts requests from a browser, and so does your own node at `http://localhost:<port>`. The defaults are in `src/config.ts`, together with every address the app uses. To ship a build with other defaults, change that one file and build again.
 
-Settings also has the network switch (mainnet or Sepolia testnet) and, under **Advanced**, a field for another vault contract in case you deployed your own copy. The app checks that a vault answers at that address before it accepts it.
+Settings also has the network switch (mainnet or Sepolia testnet) and, under **Advanced**, a field for another vault contract in case you deployed your own copy. The app checks that a vault answers at that address before it accepts it. The Vault v2 address has its own field, described below.
+
+## Vault v2
+
+Vault v2 is a second contract next to the first one. It holds xSTRK as well as STRK, ETH and USDC, and it charges fees that it publishes on chain. The app works with both contracts at once.
+
+- **The address.** `vault2` in `src/config.ts` is empty until Vault v2 is deployed, and it is filled in at launch. Before that, or for your own deployment, type the address under **Settings**, **Vault v2 contract**. The app accepts it only if a Vault v2 contract answers there and names the first vault contract in use as the one it was built next to. It refuses a v2 address in the field of the first contract, and the other way round. While no address is set, the app behaves exactly as it did before v2.
+- **A separate key path.** A one-time key that signs two different messages is broken, and a v1 message is never equal to a v2 message. So the two contracts never share a key tree. Both come from the same 24 words, v1 trees under account `0` and v2 trees under account `0x80000002` (`vault_v2_account()` in the signer). `src/lib/vault/gen.ts` holds this rule, and every function that hashes, signs or builds a call checks it. The worker that holds the keys checks it once more before each signature. Your backup stays the same: one phrase opens your vaults on both contracts.
+- **Fees.** Nothing about fees is written into the app. The withdrawal fee, the yield fee on xSTRK, the $WOTS tiers and the minimum stake age are read from the contract, and an announced change is shown with its date. Before a withdrawal is signed the app shows the fee and what arrives, computes both itself, and signs only if the contract's own `quote_withdraw` gives the same numbers. The amount that must arrive is part of the signed message, so a relayer or a later fee change cannot lower it.
+- **What you can do.** New vaults open on Vault v2. My Vaults lists vaults of both contracts with a small v1 or v2 mark. "Add an existing vault" searches both contracts, each under its own key path. A v2 vault can deposit and withdraw the four tokens, rotate keys, and carry a $WOTS stake that lowers its fees. A v1 vault gets a "Move to v2" action: one transaction pays the v1 vault out to your wallet and deposits the same amount into your v2 vault, and if any part fails nothing moves.
+
+`npm run check` also tests the key path rule against the signer package.
 
 ## What is left out, compared with the hosted site
 
@@ -53,7 +64,7 @@ Settings also has the network switch (mainnet or Sepolia testnet) and, under **A
 - Transaction history, token prices, and the helpers for buying or bridging funds.
 - Analytics, the guided tour and the installable app mode.
 
-A vault opened on the hosted site works here and the other way round, because both use the same contract, the same signer and the same backup file format.
+A vault opened on the hosted site works here and the other way round, because both use the same contracts, the same signer, the same key paths and the same backup file format.
 
 ## One-time keys: what you must know
 
@@ -92,6 +103,7 @@ The running app shows the same comparison under **Settings**, **Signer file**: t
 | `src/config.ts` | Every default: networks, node addresses, vault and token addresses |
 | `src/lib/wots/` | The signer worker, the one-time key records, restore and the backup file format |
 | `src/lib/vault/` | Contract reads, the calls each action sends, the vault list kept in the browser |
+| `src/lib/vault/gen.ts` | The rule that keeps v1 and v2 key trees apart, and the fee arithmetic of Vault v2. No imports |
 | `src/lib/rpc.ts` | JSON-RPC over `fetch`, about 100 lines |
 | `src/lib/wallet.ts` | The wallet extension's request interface |
 | `src/pages/`, `src/ui/` | The three pages and their parts |
@@ -100,4 +112,4 @@ The running app shows the same comparison under **Settings**, **Signer file**: t
 
 Runtime dependencies are `react`, `react-dom` and `@noble/hashes` (for the keccak that names contract functions), each pinned to an exact version in `package.json` and `package-lock.json`. The icons are five paths taken from Phosphor Icons under the MIT licence.
 
-The app stores a few things in your browser's `localStorage` and nowhere else: the network and node list you chose, your vault ids, the record of used one-time keys, and the encrypted backup if you asked to keep it there. The 24 words are never stored.
+The app stores a few things in your browser's `localStorage` and nowhere else: the network, the node list and the contract addresses you chose, your vault ids, the record of used one-time keys, and the encrypted backup if you asked to keep it there. The 24 words are never stored.

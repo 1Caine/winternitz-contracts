@@ -11,6 +11,7 @@
 <!--
   Winternitz emergency exit, one self-contained file. Source and build steps:
   https://github.com/1Caine/winternitz-contracts/tree/main/emergency-exit
+  Works with both vault contracts, Vault v1 and Vault v2.
   Signer inside this file (sha256 of the WebAssembly module): __WASM_SHA256__
   The Lexend typeface inside this file is Copyright 2018 The Lexend Project Authors, SIL Open Font License 1.1.
 -->
@@ -45,9 +46,14 @@
         <button type="button" data-net="sepolia" aria-pressed="false">Testnet</button>
       </div>
       <p class="hint" id="chain-name"></p>
+      <p class="lab" id="gen-lab">Which vault contract holds your vault</p>
+      <div class="seg tight" role="group" aria-labelledby="gen-lab">
+        <button type="button" data-gen="1" aria-pressed="true">Vault v1</button>
+        <button type="button" data-gen="2" aria-pressed="false">Vault v2</button>
+      </div>
       <label class="lab" for="vault-address">Vault contract address</label>
-      <div class="field"><input data-bare id="vault-address" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
-      <p class="hint">This is the Winternitz vault contract. Change it only if you know your vault lives on another copy of the contract.</p>
+      <div class="field"><input data-bare id="vault-address" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="0x..."></div>
+      <p class="hint" id="gen-note" aria-live="polite"></p>
     </section>
 
     <section class="step" id="step-phrase" aria-labelledby="h-phrase">
@@ -64,7 +70,7 @@
       <p class="alert" id="phrase-error" role="alert" hidden></p>
       <div id="candidates-wrap" hidden>
         <h3>Vault ids this phrase can open</h3>
-        <p class="body">A vault id is public. It depends on the phrase and on how many one-time keys the vault was created with. Most vaults use 64.</p>
+        <p class="body">A vault id is public. It depends on the phrase, on the vault contract it was opened for and on how many one-time keys the vault was created with, and most vaults use 64. Vault v1 and Vault v2 use separate key trees of the same 24 words, so a signature made for one is of no use on the other.</p>
         <div class="rows" id="candidates"></div>
         <button type="button" class="btn btn-quiet" id="derive-more">Also try the rare sizes</button>
       </div>
@@ -81,7 +87,7 @@
       <div id="mode-chain">
         <label class="lab" for="rpc-url">Starknet node address</label>
         <div class="field"><input data-bare id="rpc-url" class="mono" type="url" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></div>
-        <p class="hint">Any Starknet node works. Only public values are sent to it: the vault id and the contract address, never the words.</p>
+        <p class="hint">Any Starknet node works. Only public values are sent to it: the vault id, the contract address and the withdrawal you are about to sign, never the words.</p>
         <div class="actions"><button type="button" class="btn btn-primary" id="read-chain">Read the vault</button></div>
       </div>
 
@@ -101,6 +107,7 @@
       <p class="alert" id="vault-error" role="alert" hidden></p>
 
       <dl class="summary" id="vault-summary" hidden>
+        <div><dt>Contract</dt><dd id="sum-contract"></dd></div>
         <div><dt>Vault id</dt><dd id="sum-id" class="mono break"></dd></div>
         <div><dt>Key tree</dt><dd id="sum-tree"></dd></div>
         <div><dt>One-time keys</dt><dd id="sum-keys"></dd></div>
@@ -131,6 +138,20 @@
           <label class="lab" for="other-decimals">Decimal places</label>
           <div class="field"><input data-bare id="other-decimals" inputmode="numeric" value="18"></div>
         </div>
+      </div>
+      <div id="v2-fee" hidden>
+        <div id="quote-hand" hidden>
+          <p class="body">Vault v2 keeps a fee from every withdrawal. To see it, call <code>quote_withdraw</code> on the vault contract from a device that is online, with this command or in the read tab of a block explorer (vault id, token, amount, and 0 as the staker), then paste the answer here.</p>
+          <pre class="code" id="quote-command"></pre>
+          <div class="actions" id="quote-copy"></div>
+          <label class="lab" for="quote-result">The answer of quote_withdraw</label>
+          <div class="field"><textarea data-bare id="quote-result" class="mono" rows="3" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="Six values, or the whole reply of the command"></textarea></div>
+          <div class="actions"><button type="button" class="btn btn-ghost" id="use-quote">Use this answer</button></div>
+        </div>
+        <label class="lab" for="min-received">Least amount to receive</label>
+        <div class="field has-side"><input data-bare id="min-received" inputmode="decimal" autocomplete="off" placeholder="0.0"><button type="button" class="btn btn-quiet" id="read-fee" hidden>Read the fee</button></div>
+        <p class="hint">Vault v2 pays out the amount less its fee, and it refuses the whole withdrawal if the recipient would get less than this number, so a fee that changes after you sign cannot cost you more than you accepted here.</p>
+        <p class="hint info" id="fee-info" aria-live="polite" hidden></p>
       </div>
       <label class="lab" for="recipient">Send the funds to</label>
       <div class="field"><input data-bare id="recipient" class="mono" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="0x..."></div>

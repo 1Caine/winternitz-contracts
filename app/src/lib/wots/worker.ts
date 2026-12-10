@@ -2,8 +2,9 @@
 // Key generation and signing run here, off the main thread. Secret seeds stay inside this worker:
 // the page only ever receives public values and finished signatures.
 import init, * as wots from "@/signer/wots.js";
+import { assertTreeFor, type Gen } from "../vault/gen";
 
-type Session = { skSeed: string; pubSeed: string; ecPriv: string; h: number; nodes: Uint8Array; root: string; keyId: string };
+type Session = { account: number; skSeed: string; pubSeed: string; ecPriv: string; h: number; nodes: Uint8Array; root: string; keyId: string };
 const sessions = new Map<string, Session>();
 // The page sends the address of the WebAssembly file first. Every other message waits for it.
 let wasmUrl: (url: string) => void;
@@ -26,12 +27,15 @@ async function run(op: string, a: Record<string, unknown>, id: number): Promise<
       const h = a.h as number;
       const tree = wots.keygen(keys.sk_seed, keys.pub_seed, h, (done: number, total: number) => postMessage({ id, progress: done / total }));
       const sid = `${tree.key_id}`;
-      sessions.set(sid, { skSeed: keys.sk_seed, pubSeed: keys.pub_seed, ecPriv: keys.ec_priv, h, nodes: tree.nodes, root: tree.root, keyId: tree.key_id });
-      return { sid, pubSeed: keys.pub_seed, root: tree.root, keyId: tree.key_id, h };
+      sessions.set(sid, { account: a.account as number, skSeed: keys.sk_seed, pubSeed: keys.pub_seed, ecPriv: keys.ec_priv, h, nodes: tree.nodes, root: tree.root, keyId: tree.key_id });
+      return { sid, account: a.account as number, pubSeed: keys.pub_seed, root: tree.root, keyId: tree.key_id, h };
     }
     case "sign": {
       const s = sessions.get(a.sid as string);
       if (!s) throw new Error("This key tree is no longer loaded. Enter the seed phrase again.");
+      // Every signature names the contract generation it is for. The tree's own key path, as this
+      // worker derived it, must be that generation's: a v1 tree never signs a v2 message, or the reverse.
+      assertTreeFor(a.gen as Gen, { account: s.account });
       const sig = wots.sign(s.skSeed, s.pubSeed, s.h, s.nodes, a.leaf as number, a.msgHash as string);
       if (!wots.verify(s.pubSeed, s.root, s.h, a.msgHash as string, sig)) throw new Error("The signature did not verify locally.");
       return sig;
@@ -43,6 +47,10 @@ async function run(op: string, a: Record<string, unknown>, id: number): Promise<
       return wots.vault_withdraw_hash(a.chainId as string, a.vault as string, a.vaultId as string, a.token as string, a.recipient as string, a.amount as string, a.nonce as string, a.expiry as string);
     case "rotateHash":
       return wots.vault_rotate_hash(a.chainId as string, a.vault as string, a.vaultId as string, a.newPubSeed as string, a.newRoot as string, a.newH as number, a.nonce as string, a.expiry as string);
+    case "withdrawHashV3":
+      return wots.vault_withdraw_hash_v3(a.chainId as string, a.vault as string, a.vaultId as string, a.token as string, a.recipient as string, a.amount as string, a.minReceived as string, a.nonce as string, a.expiry as string);
+    case "rotateHashV3":
+      return wots.vault_rotate_hash_v3(a.chainId as string, a.vault as string, a.vaultId as string, a.newPubSeed as string, a.newRoot as string, a.newH as number, a.nonce as string, a.expiry as string);
     default:
       throw new Error(`Unknown operation ${op}`);
   }

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { NETWORKS, type NetId } from "@/config";
+import { NETWORKS, type Gen, type NetId } from "@/config";
+import { tokensAt } from "@/lib/settings";
 import { NO_LIMIT_TEXT, formatUnits, isNoLimit, parseUnits } from "@/lib/units";
-import { depositBlock, depositCalls, loadVault, openAndDepositCalls, openCalls, walletBalances, type VaultState } from "@/lib/vault/chain";
-import { isEmpty, refreshFunds, useFunds } from "@/lib/vault/funds";
+import { depositBlock, depositCalls, loadStake, loadVault, openAndDepositCalls, openCalls, walletBalances, type VaultState } from "@/lib/vault/chain";
+import { isEmpty, refreshFunds, useFunds, useTokenBalance } from "@/lib/vault/funds";
 import type { FirstTree } from "@/lib/vault/registry";
 import type { ConnectedWallet } from "@/lib/wallet";
 import { CoinFor } from "./Coin";
@@ -13,10 +14,11 @@ const STRK_RESERVE = 5n * 10n ** 17n;
 
 /**
  * Token, amount and one button. For a vault that is not on chain yet the same confirmation opens it
- * and makes the first deposit, so a new vault costs one wallet prompt.
+ * and makes the first deposit, so a new vault costs one wallet prompt. `gen` is the contract
+ * generation the vault lives on: it decides the contract and the token list.
  */
-export function DepositForm({ net, wallet, vaultId, first, state, onDone }: { net: NetId; wallet: ConnectedWallet | null; vaultId: string; first: FirstTree | null; state: VaultState | null; onDone: () => void }) {
-  const tokens = NETWORKS[net].tokens;
+export function DepositForm({ net, gen, wallet, vaultId, first, state, onDone }: { net: NetId; gen: Gen; wallet: ConnectedWallet | null; vaultId: string; first: FirstTree | null; state: VaultState | null; onDone: () => void }) {
+  const tokens = tokensAt(net, gen);
   const [i, setI] = useState(0);
   const [text, setText] = useState("");
   const held = useFunds(wallet ? net : null, wallet?.address ?? null);
@@ -26,9 +28,14 @@ export function DepositForm({ net, wallet, vaultId, first, state, onDone }: { ne
   const exists = Boolean(state?.exists);
   const step = 10n ** BigInt(Math.max(token.decimals - 4, 0));
 
-  const mine = held?.[i] ?? null;
+  // The base tokens are read once for the whole page. A token outside that list (xSTRK) is read here.
+  const base = NETWORKS[net].tokens.findIndex((t) => t.address === token.address);
+  const [tick, setTick] = useState(0);
+  const extra = useTokenBalance(net, wallet?.address ?? null, base < 0 ? token : null, tick);
+  const mine = base >= 0 ? (held?.[base] ?? null) : extra;
   const cap = state?.caps[i] ?? 0n;
-  const empty = isEmpty(held) === true;
+  const empty = isEmpty(held) === true && !(extra !== null && extra > 0n);
+  const earlyOnly = Boolean(state?.v2?.earlyOnly[i]);
 
   /** The most that can be deposited now: the balance, less room for the fee when it is paid in the same token, within the vault's limits. */
   const max = (): bigint | null => {
@@ -50,27 +57,30 @@ export function DepositForm({ net, wallet, vaultId, first, state, onDone }: { ne
     try {
       if (!wallet) throw new Error("Connect a wallet first.");
       setNote({ kind: "busy", text: "Checking the vault and your balance" });
-      const fresh = await loadVault(net, vaultId);
+      const fresh = await loadVault(net, gen, vaultId);
       if (open) {
         if (fresh.exists) return onDone();
         if (!first) throw new Error("Unlock this vault first, so it can be opened.");
-        await send("Open vault", wallet, openCalls(net, first));
+        await send("Open vault", wallet, openCalls(net, gen, first));
         refreshFunds(net, wallet.address);
         return onDone();
       }
       const amount = parseUnits(text, token.decimals);
       if (!amount) throw new Error("Enter an amount above zero.");
-      const block = depositBlock(fresh, i, token, amount, fmt);
+      // A token that is open to stakers first: the wallet that deposits must hold the stake.
+      const early = fresh.v2?.earlyOnly[i] && fresh.exists ? (await loadStake(net, vaultId, wallet.address)).discountBps >= 5000 : false;
+      const block = depositBlock(fresh, i, token, amount, fmt, early);
       if (block) throw new Error(block);
-      const now = await walletBalances(net, wallet.address);
+      const now = await walletBalances(net, wallet.address, tokens);
       // Two readings a moment apart can come from nodes that are a block apart, so the larger one counts.
       const have = now[i] !== null && mine !== null ? (now[i]! > mine ? now[i]! : mine) : (now[i] ?? mine);
       if (have !== null && amount > have) throw new Error(`Your wallet holds ${fmt(have)} ${token.symbol}.`);
       if (!fresh.exists && !first) throw new Error("Unlock this vault first, so it can be opened.");
-      const calls = fresh.exists ? depositCalls(net, vaultId, token, amount) : openAndDepositCalls(net, vaultId, first!, token, amount);
+      const calls = fresh.exists ? depositCalls(net, gen, vaultId, token, amount) : openAndDepositCalls(net, gen, vaultId, first!, token, amount);
       await send(`${fresh.exists ? "Deposit" : "Open vault and deposit"} ${text} ${token.symbol}`, wallet, calls);
       setText("");
       refreshFunds(net, wallet.address);
+      setTick((n) => n + 1);
       onDone();
     } catch (e) {
       fail(e);
@@ -82,7 +92,7 @@ export function DepositForm({ net, wallet, vaultId, first, state, onDone }: { ne
   return (
     <div data-deposit>
       <div className="flex flex-wrap gap-2">
-        {tokens.map((t, k) => (
+        {tokens.map((t, k) => state?.allowed[k] === false ? null : (
           <button
             key={t.address}
             type="button"
@@ -129,6 +139,12 @@ export function DepositForm({ net, wallet, vaultId, first, state, onDone }: { ne
           </div>
         ) : null}
       </dl>
+      {token.kind === "yield" ? (
+        <p data-yield-note className="mt-3 max-w-[62ch] text-[12.5px] text-ink-3">
+          {token.symbol} is a staked {token.asset} share that grows in value on its own. The vault holds the shares as they are and does nothing with them.
+          {earlyOnly ? " For now it is open only to vaults with a $WOTS stake that has reached the first tier." : ""}
+        </p>
+      ) : null}
       {!exists && first && !empty ? <p className="mt-3 text-[12.5px] text-ink-3">The same transaction opens your vault on Starknet and makes the deposit.</p> : null}
       {wallet && empty && !busy ? (
         <div data-deposit-empty className="mt-4 rounded-[12px] border border-accent/30 bg-accent/[0.06] px-4 py-3 text-[13.5px] text-ink">
